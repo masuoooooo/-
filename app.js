@@ -244,7 +244,7 @@ function renderResult(s) {
     head.textContent = !done ? `開票中… ${reveal.shown}/${r.rows.length}`
       : r.a + r.b + (r.c || 0) === 0 ? "投票なし"
       : r.b === 0 ? (r.c ? "裏切りなし！予言は外れ" : "全員協力！")
-      : r.b <= r.a ? "裏切り成功！"
+      : r.b <= r.a ? ((r.c || 0) >= r.b ? "裏切りは見破られた！" : "裏切り成功！")
       : "裏切りすぎ！全員損";
     sub.textContent = `協力 ${votes("A")}票 ／ 裏切り ${votes("B")}票 ／ 予言 ${votes("C")}票 ／ 寝返り ${open.filter(betrayed).length}人`;
     list.classList.toggle("done", done);
