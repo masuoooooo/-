@@ -258,7 +258,7 @@ function renderResult(s) {
 const betrayed = (row) => Boolean(row.vote && row.declared && row.vote !== row.declared);
 
 function card(row) {
-  const kind = !row.vote ? "未投票" : !row.declared ? "宣言なし" : betrayed(row) ? "🗡 寝返り！" : "宣言どおり";
+  const kind = !row.vote ? "無投票" : !row.declared ? "宣言なし" : betrayed(row) ? "🗡 寝返り！" : "宣言どおり";
   const li = el("li", "", betrayed(row) ? "betray" : "");
   const top = el("div", "", "who");
   top.append(el("b", row.name), el("span", kind), el("b", `${row.delta > 0 ? "+" : ""}${row.delta}`, "delta"));
