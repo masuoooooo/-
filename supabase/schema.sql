@@ -107,8 +107,7 @@ begin
       select id, name, declared, vote, coins, vp + m *
         case when vote is null or declared is null then 0
              when vote = declared then 5
-             when t * 2 <= a + b + c then 10
-             else -20 end as delta
+             else 0 end as delta -- 宣言と違っても増減なし
       from v
     ), used as (
       -- 有効な告発・便乗。投票していない人がいるものは無効
