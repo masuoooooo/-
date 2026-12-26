@@ -1,6 +1,6 @@
 "use strict";
 // DBには A / B で保存し、画面ではこの名前で表示する
-const LABEL = { A: "協力", B: "裏切り" };
+const LABEL = { A: "協力", B: "裏切り", C: "予言" };
 const $ = (id) => document.getElementById(id);
 let session = null, timer = null, lastLog = "", lastPhase = "", byCoins = false, lastState = null;
 try { session = JSON.parse(sessionStorage.getItem("uragiri")); } catch {}
@@ -128,7 +128,7 @@ let playersKey = "";
 function renderPlayers(s) {
   const count = (v) => s.players.filter((p) => p.declared === v).length;
   $("rankLabel").textContent = `順位表（${s.players.length}人）`
-    + (s.phase === "talk" ? `　宣言 協力${count("A")}・裏切り${count("B")}` : "");
+    + (s.phase === "talk" ? `　宣言 協力${count("A")}・裏切り${count("B")}・予言${count("C")}` : "");
   if (s.phase === "finished" && lastPhase !== "finished") $("rank").open = true;
   lastPhase = s.phase;
 
@@ -242,11 +242,11 @@ function renderResult(s) {
     const done = reveal.shown === r.rows.length;
     const votes = (v) => open.filter((x) => x.vote === v).length;
     head.textContent = !done ? `開票中… ${reveal.shown}/${r.rows.length}`
-      : r.a + r.b === 0 ? "投票なし"
-      : r.b === 0 ? "全員協力！"
+      : r.a + r.b + (r.c || 0) === 0 ? "投票なし"
+      : r.b === 0 ? (r.c ? "裏切りなし！予言は外れ" : "全員協力！")
       : r.b <= r.a ? "裏切り成功！"
       : "裏切りすぎ！全員損";
-    sub.textContent = `協力 ${votes("A")}票 ／ 裏切り ${votes("B")}票 ／ 寝返り ${open.filter(betrayed).length}人`;
+    sub.textContent = `協力 ${votes("A")}票 ／ 裏切り ${votes("B")}票 ／ 予言 ${votes("C")}票 ／ 寝返り ${open.filter(betrayed).length}人`;
     list.classList.toggle("done", done);
     if (done) clearInterval(reveal.timer);
     if (added && lastState) renderPlayers(lastState);
@@ -310,7 +310,7 @@ function render(s) {
   $("choiceLabel").textContent = s.phase === "talk"
     ? "どちらに入れるか宣言しよう（ウソでもOK）"
     : `本当の票を入れよう（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
-  for (const [id, v] of [["a", "A"], ["b", "B"]]) $(id).classList.toggle("on", picked === v);
+  for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) $(id).classList.toggle("on", picked === v);
   $("again").hidden = !(s.phase === "finished" && s.me.is_host);
 
   renderPromise(s);
@@ -349,6 +349,7 @@ $("skip").onclick = () => act("skip_talk");
 $("again").onclick = () => act("play_again");
 $("a").onclick = () => act("choose", { p_choice: "A" });
 $("b").onclick = () => act("choose", { p_choice: "B" });
+$("c").onclick = () => act("choose", { p_choice: "C" });
 $("leave").onclick = async () => {
   if (lastState && !["lobby", "finished"].includes(lastState.phase)
       && !confirm("退出すると、このゲームには戻れません。退出しますか？")) return;
@@ -411,7 +412,7 @@ function swish(length = 0.22) {
     noise.start(t);
   } catch {}
 }
-const SOUNDS = { a: [520, 880, 0.14], b: [330, 150, 0.18], start: [440, 990, 0.25] };
+const SOUNDS = { a: [520, 880, 0.14], b: [330, 150, 0.18], c: [600, 1200, 0.22], start: [440, 990, 0.25] };
 function drawMute() { $("mute").textContent = muted ? "🔇 音：オフ" : "🔊 音：オン"; }
 document.addEventListener("click", (e) => {
   const button = e.target.closest("button, summary");

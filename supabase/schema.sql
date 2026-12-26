@@ -78,7 +78,7 @@ end $$;
 -- 時間切れ・全員投票でフェーズを進める（内部用）
 create or replace function public._advance(p_code text) returns void
 language plpgsql security definer set search_path = public as $$
-declare r rooms; a int; b int; t int; m int; res jsonb;
+declare r rooms; a int; b int; c int; t int; m int; res jsonb;
 begin
   select * into r from rooms where code = p_code;
   m := case when r.total_rounds > 1 and r.round >= r.total_rounds then 2 else 1 end; -- 最終ラウンドは2倍
@@ -89,13 +89,15 @@ begin
       select 1 from players where room_code = p_code and vote is null and not is_gm
         and last_seen > now() - interval '15 seconds')) then
     select count(*) filter (where vote = 'A'), count(*) filter (where vote = 'B'),
-           count(*) filter (where vote <> declared)
-      into a, b, t from players where room_code = p_code;
+           count(*) filter (where vote = 'C'), count(*) filter (where vote <> declared)
+      into a, b, c, t from players where room_code = p_code;
     with v as (
       -- vp は投票そのものの点数（便乗で写し取る分）
       select id, name, declared, vote, coins, m *
         case when vote is null then -20
           -- A=協力 B=裏切り: 全員協力 +20 / 裏切りが半数以下なら裏切り +30・協力 -20 / 半数超は裏切り -50・協力 -20
+          -- C=予言: 裏切りが1人でも出れば +10 / 出なければ -20。半数の判定は協力と裏切りの人数だけで行う
+             when vote = 'C' then (case when b > 0 then 10 else -20 end)
              when b = 0 then 20
              when b * 2 <= a + b then (case when vote = 'B' then 30 else -20 end)
              else (case when vote = 'B' then -50 else -20 end) end as vp
@@ -104,7 +106,7 @@ begin
       select id, name, declared, vote, coins, vp + m *
         case when vote is null or declared is null then 0
              when vote = declared then 5
-             when t * 2 <= a + b then 10
+             when t * 2 <= a + b + c then 10
              else -20 end as delta
       from v
     ), used as (
@@ -144,7 +146,7 @@ begin
       update players pl set coins = greatest(0, least(5000, d.coins + d.delta))
       from d where pl.id = d.id
     )
-    select jsonb_build_object('a', a, 'b', b, 'betrayers', t, 'rows', jsonb_agg(
+    select jsonb_build_object('a', a, 'b', b, 'c', c, 'betrayers', t, 'rows', jsonb_agg(
       jsonb_build_object('name', name, 'declared', declared, 'vote', vote, 'delta', delta, 'before', coins, 'promise', promise, 'items', items) order by random()),
       'duration', ceil(10 + 2 * count(*))::int)
       into res from d;
@@ -225,7 +227,7 @@ create or replace function public.choose(p_code text, p_token uuid, p_choice tex
 language plpgsql security definer set search_path = public as $$
 declare p players := _me(p_code, p_token); ph text;
 begin
-  if p_choice is null or p_choice not in ('A', 'B') then raise exception 'AかBを選んでください'; end if;
+  if p_choice is null or p_choice not in ('A', 'B', 'C') then raise exception '協力・裏切り・予言から選んでください'; end if;
   if p.is_gm then raise exception 'ゲームマスターは投票できません'; end if;
   perform _advance(p_code);
   select phase into ph from rooms where code = p_code;

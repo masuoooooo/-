@@ -102,3 +102,7 @@ input, select { transition:border-color .2s; }
 .rules svg { display:block; width:100%; height:auto; margin-top:6px; }
 .rules .note { margin:4px 0 0; font-weight:bold; }
 .more .ex { background:var(--bg); border-radius:8px; padding:8px; margin-bottom:12px; text-align:center; }
+#c, .chip.C, .tag2.C { background:#8a6410; }
+i.C { background:#ffd23f; }
+.ab { gap:8px; }
+.ab button { font-size:1.35rem; padding:24px 2px; white-space:nowrap; }
