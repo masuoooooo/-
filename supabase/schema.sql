@@ -105,7 +105,8 @@ begin
       from players where room_code = p_code and not is_gm
     ), base as (
       select id, name, declared, vote, coins, vp + m *
-        case when vote is null or declared is null then 0
+        case when declared is null then -10 -- 宣言しなかった
+             when vote is null then 0
              when vote = declared then 5
              else 0 end as delta -- 宣言と違っても増減なし
       from v
