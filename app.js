@@ -81,7 +81,8 @@ async function poll() {
   }
   clearTimeout(timer);
   // 締切の直後に取りに行き、画面が切り替わるタイミングをそろえる
-  const wait = lastState?.deadline ? Math.min(1000, Math.max(250, lastState.deadline - Date.now() + 100)) : 1000;
+  const until = lastState?.deadline ? lastState.deadline - Date.now() : 1000;
+  const wait = until < -1000 ? 1000 : Math.min(1000, Math.max(250, until + 100));
   if (session) timer = setTimeout(poll, wait);
 }
 
@@ -305,10 +306,16 @@ function render(s) {
   $("start").hidden = $("roundsLabel").hidden = $("powersLabel").hidden = !s.me.is_host;
   $("start").disabled = s.players.length < 2;
   $("choice").hidden = !["talk", "vote"].includes(s.phase);
-  $("skip").hidden = !(s.phase === "talk" && s.me.is_host);
+  // 時間切れでも、全員の宣言がそろうまでは次へ進まない
+  const waiting = s.phase === "talk" && s.seconds_left <= 0;
+  const missing = waiting ? s.players.filter((p) => !p.declared).map((p) => p.name) : [];
+  $("waiting").hidden = !missing.length;
+  $("waiting").textContent = `⏳ 宣言を待っています：${missing.join("、")}`
+    + (s.me.is_gm ? "（戻らない人は順位表の「退出」で外せます）" : "");
+  $("skip").hidden = !(s.phase === "talk" && s.me.is_host) || waiting;
   const picked = s.phase === "talk" ? s.me.declared : s.me.vote;
   $("choiceLabel").textContent = s.phase === "talk"
-    ? "何を選ぶか宣言しよう（ウソでもOK・しないと−10）"
+    ? "何を選ぶか宣言しよう（ウソでもOK）"
     : `本当の票を入れよう（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
   for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) $(id).classList.toggle("on", picked === v);
   $("again").hidden = !(s.phase === "finished" && s.me.is_host);
@@ -345,10 +352,7 @@ drawRejoin();
 $("create").onclick = () => enter("create_room", { p_name: $("name").value });
 $("join").onclick = () => enter("join_room", { p_code: $("code").value, p_name: $("name").value });
 $("start").onclick = () => act("start_game", { p_rounds: Number($("rounds").value), p_powers: $("powers").checked });
-$("skip").onclick = () => {
-  const n = lastState.players.filter((p) => !p.declared).length;
-  if (!n || confirm(`まだ${n}人が宣言していません（−10になります）。締め切りますか？`)) act("skip_talk");
-};
+$("skip").onclick = () => act("skip_talk");
 $("again").onclick = () => act("play_again");
 $("a").onclick = () => act("choose", { p_choice: "A" });
 $("b").onclick = () => act("choose", { p_choice: "B" });

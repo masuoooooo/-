@@ -82,7 +82,9 @@ declare r rooms; a int; b int; c int; t int; m int; res jsonb;
 begin
   select * into r from rooms where code = p_code;
   m := case when r.total_rounds > 1 and r.round >= r.total_rounds then 2 else 1 end; -- 最終ラウンドは2倍
-  if r.phase = 'talk' and now() >= r.deadline then
+  -- 宣言フェーズは時間が過ぎても、全員が宣言するまで待つ
+  if r.phase = 'talk' and now() >= r.deadline and not exists (
+      select 1 from players where room_code = p_code and declared is null and not is_gm) then
     delete from promises where room_code = p_code and not accepted;
     update rooms set phase = 'vote', deadline = now() + interval '32 seconds' where code = p_code;
   elsif r.phase = 'vote' and (now() >= r.deadline or not exists (
@@ -105,8 +107,7 @@ begin
       from players where room_code = p_code and not is_gm
     ), base as (
       select id, name, declared, vote, coins, vp + m *
-        case when declared is null then -10 -- 宣言しなかった
-             when vote is null then 0
+        case when vote is null or declared is null then 0
              when vote = declared then 5
              else 0 end as delta -- 宣言と違っても増減なし
       from v
@@ -232,7 +233,7 @@ begin
   if p.is_gm then raise exception 'ゲームマスターは投票できません'; end if;
   perform _advance(p_code);
   select phase into ph from rooms where code = p_code;
-  if ph = 'talk' then update players set declared = p_choice where id = p.id;
+  if ph = 'talk' then update players set declared = p_choice where id = p.id; perform _advance(p_code);
   elsif ph = 'vote' then update players set vote = p_choice where id = p.id; perform _advance(p_code);
   end if;
 end $$;
