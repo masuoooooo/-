@@ -246,7 +246,7 @@ begin
   select * into r from rooms where code = p_code;
   if not r.powers then raise exception 'このゲームは権利なしです'; end if;
   if r.phase <> 'talk' then raise exception '約束は宣言フェーズだけ申し込めます'; end if;
-  if p_choice is null or p_choice not in ('A', 'B') then raise exception '約束の内容を選んでください'; end if;
+  if p_choice is null or p_choice not in ('A', 'B', 'C') then raise exception '約束の内容を選んでください'; end if;
   select * into other from players where room_code = p_code and name = p_to;
   if p.is_gm or other.id is null or other.id = p.id or other.is_gm then raise exception '相手を選んでください'; end if;
   if exists (select 1 from promises where room_code = p_code and accepted and p.id in (from_id, to_id)) then raise exception '約束は1ゲームに1回です'; end if;

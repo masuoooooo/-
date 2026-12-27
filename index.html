@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body>
 <main>
@@ -59,7 +59,7 @@
       <p class="warn">各1ゲーム1回・1ラウンドに1つまで</p>
       <p><small>GMが開始時に「権利なし」にすることもできる</small></p>
       <h4>🤝 約束（宣言フェーズ）</h4>
-      <p>相手がOKすると成立し、全員に公開</p>
+      <p>「2人で協力」「2人で裏切り」「2人で予言」から選ぶ。相手がOKすると成立し、全員に公開</p>
       <table>
         <tr><td>2人とも守った</td><th><span class="up">両方 +15</span></th></tr>
         <tr><td>1人が破った</td><th><span class="up">破った人 +20</span><br><span class="down">守った人 −20</span></th></tr>
@@ -130,7 +130,7 @@
     <p id="promiseNote"></p>
     <div id="promiseForm">
       <select id="partner" aria-label="約束の相手"></select>
-      <div class="pair"><button id="promiseA">2人で協力</button><button id="promiseB">2人で裏切り</button></div>
+      <div class="pair"><button id="promiseA">2人で協力</button><button id="promiseB">2人で裏切り</button><button id="promiseC">2人で予言</button></div>
     </div>
   </div>
   <details id="rank" open>
@@ -143,7 +143,7 @@
 <button id="mute" class="link"></button>
 </main>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="config.js?v=31"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

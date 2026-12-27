@@ -106,3 +106,5 @@ input, select { transition:border-color .2s; }
 i.C { background:#ffd23f; }
 .ab { gap:8px; }
 .ab button { font-size:1.35rem; padding:24px 2px; white-space:nowrap; }
+#promiseC { background:#8a6410; }
+#promiseForm .pair button { font-size:.9rem; padding:12px 2px; }

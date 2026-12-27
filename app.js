@@ -337,7 +337,7 @@ function render(s) {
 }
 
 $("sort").onclick = () => { byCoins = !byCoins; render(lastState); };
-for (const [id, v] of [["promiseA", "A"], ["promiseB", "B"]]) {
+for (const [id, v] of [["promiseA", "A"], ["promiseB", "B"], ["promiseC", "C"]]) {
   $(id).onclick = () => act("propose_promise", { p_to: $("partner").value, p_choice: v });
 }
 $("rejoin").onclick = () => {
