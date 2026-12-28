@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 <main>
@@ -18,6 +18,34 @@
   <label>部屋コード<input id="code" maxlength="5" autocomplete="off" autocapitalize="characters"></label>
   <button id="join" class="sub">参加する</button>
   <details class="rules"><summary>ルール（図解）</summary>
+    <h3>1ラウンドの流れ</h3>
+    <ol class="steps">
+      <li><span>💬</span><b>宣言フェーズ</b><small>60秒</small></li>
+      <li><span>🤫</span><b>選択フェーズ</b><small>30秒</small></li>
+      <li><span>📣</span><b>開票フェーズ</b><small>1人ずつ</small></li>
+    </ol>
+    <details class="more"><summary>💬 宣言フェーズ（60秒）</summary>
+      <ul>
+        <li>チャットで相談し、<b>協力・裏切り・予言</b>のどれにするか宣言する</li>
+        <li><b>宣言はウソでもOK</b>（あとで違う手を選べる）</li>
+        <li><b>全員が宣言するまで</b>次へ進まない</li>
+        <li>約束の権利は、ここで申し込む</li>
+      </ul>
+    </details>
+    <details class="more"><summary>🤫 選択フェーズ（30秒）</summary>
+      <ul>
+        <li>本当の答えを3つから<b>こっそり</b>選ぶ</li>
+        <li>30秒以内に選ばないと<b>無投票で −20</b></li>
+        <li>告発・便乗の権利は、ここで使う</li>
+      </ul>
+    </details>
+    <details class="more"><summary>📣 開票フェーズ</summary>
+      <ul>
+        <li>選んだ答えが<b>1人ずつ</b>発表される</li>
+        <li>結果に応じてコインが増減する</li>
+        <li>次のラウンドへ。最後のラウンドのあとは順位ボーナスを足して終了</li>
+      </ul>
+    </details>
     <div class="key">
       <p class="keyTitle">まずはこの3つ！</p>
       <ol>
@@ -26,13 +54,6 @@
         <li><b>最後にコインが一番多い人が勝ち</b></li>
       </ol>
     </div>
-    <h3>1ラウンドの流れ</h3>
-    <ol class="steps">
-      <li><span>💬</span><b>宣言フェーズ</b><small>60秒</small></li>
-      <li><span>🤫</span><b>選択フェーズ</b><small>30秒</small></li>
-      <li><span>📣</span><b>開票フェーズ</b><small>1人ずつ</small></li>
-    </ol>
-    <p><small>宣言フェーズは、<b>全員が宣言するまで</b>次へ進まない（宣言と違う手を選んでもOK）</small></p>
     <h3>基本の点数</h3>
     <p class="legend"><i class="A"></i>協力　<i class="B"></i>裏切り　<i class="C"></i>予言</p>
     <div class="case"><b>① 全員が協力</b><svg viewBox="0 0 320 106" role="img" aria-label="5人全員が協力して全員プラス20"><g stroke="#4fd699" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="32" cy="18" r="10"/><path d="M32 28V52M32 34l-13 -6M32 34l13 -6M32 52l-9 16M32 52l9 16"/><path d="M28 21q4 4 8 0" stroke-width="2"/></g><circle cx="28.5" cy="16" r="1.5" fill="#4fd699"/><circle cx="35.5" cy="16" r="1.5" fill="#4fd699"/><text x="32" y="84" fill="#f2f0f7" font-size="12" text-anchor="middle">A</text><text x="32" y="102" fill="#4fd699" font-size="15" font-weight="bold" text-anchor="middle">+20</text><g stroke="#4fd699" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="96" cy="18" r="10"/><path d="M96 28V52M96 34l-13 -6M96 34l13 -6M96 52l-9 16M96 52l9 16"/><path d="M92 21q4 4 8 0" stroke-width="2"/></g><circle cx="92.5" cy="16" r="1.5" fill="#4fd699"/><circle cx="99.5" cy="16" r="1.5" fill="#4fd699"/><text x="96" y="84" fill="#f2f0f7" font-size="12" text-anchor="middle">B</text><text x="96" y="102" fill="#4fd699" font-size="15" font-weight="bold" text-anchor="middle">+20</text><g stroke="#4fd699" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="160" cy="18" r="10"/><path d="M160 28V52M160 34l-13 -6M160 34l13 -6M160 52l-9 16M160 52l9 16"/><path d="M156 21q4 4 8 0" stroke-width="2"/></g><circle cx="156.5" cy="16" r="1.5" fill="#4fd699"/><circle cx="163.5" cy="16" r="1.5" fill="#4fd699"/><text x="160" y="84" fill="#f2f0f7" font-size="12" text-anchor="middle">C</text><text x="160" y="102" fill="#4fd699" font-size="15" font-weight="bold" text-anchor="middle">+20</text><g stroke="#4fd699" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="224" cy="18" r="10"/><path d="M224 28V52M224 34l-13 -6M224 34l13 -6M224 52l-9 16M224 52l9 16"/><path d="M220 21q4 4 8 0" stroke-width="2"/></g><circle cx="220.5" cy="16" r="1.5" fill="#4fd699"/><circle cx="227.5" cy="16" r="1.5" fill="#4fd699"/><text x="224" y="84" fill="#f2f0f7" font-size="12" text-anchor="middle">D</text><text x="224" y="102" fill="#4fd699" font-size="15" font-weight="bold" text-anchor="middle">+20</text><g stroke="#4fd699" stroke-width="3" fill="none" stroke-linecap="round"><circle cx="288" cy="18" r="10"/><path d="M288 28V52M288 34l-13 -6M288 34l13 -6M288 52l-9 16M288 52l9 16"/><path d="M284 21q4 4 8 0" stroke-width="2"/></g><circle cx="284.5" cy="16" r="1.5" fill="#4fd699"/><circle cx="291.5" cy="16" r="1.5" fill="#4fd699"/><text x="288" y="84" fill="#f2f0f7" font-size="12" text-anchor="middle">E</text><text x="288" y="102" fill="#4fd699" font-size="15" font-weight="bold" text-anchor="middle">+20</text></svg><p class="note">みんな仲良く <span class="up">+20</span></p></div>
@@ -146,7 +167,7 @@
 <button id="mute" class="link"></button>
 </main>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
