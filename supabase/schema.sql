@@ -122,7 +122,7 @@ begin
       select me_id as id, m * (case when hit then 20 else -20 end) as pts,
         jsonb_build_object('type', 'accuse', 'who', tg_name, 'hit', hit) as note from used where kind = 'accuse'
       union all
-      select tg_id, m * (case when hit then -20 else 10 end),
+      select tg_id, m * (case when hit then -20 else 20 end),
         jsonb_build_object('type', 'accused', 'who', me_name, 'hit', hit) from used where kind = 'accuse'
       union all
       select me_id, tg_vp, jsonb_build_object('type', 'ride', 'who', tg_name) from used where kind = 'ride'
