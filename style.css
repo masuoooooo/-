@@ -109,3 +109,4 @@ i.C { background:#ffd23f; }
 #promiseC { background:#8a6410; }
 #promiseForm .pair button { font-size:.9rem; padding:12px 2px; }
 .rules .more ul { margin:0 0 10px; padding-left:20px; } .rules .more li { margin:4px 0; }
+.rules h3 i.C { display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:2px; vertical-align:-1px; }
