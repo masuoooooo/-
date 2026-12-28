@@ -207,14 +207,18 @@ end $$;
 
 drop function if exists public.start_game(text, uuid);
 drop function if exists public.start_game(text, uuid, int);
-create or replace function public.start_game(p_code text, p_token uuid, p_rounds int, p_powers boolean default true) returns void
+drop function if exists public.start_game(text, uuid, int, boolean);
+alter table public.rooms add column if not exists start_coins int not null default 300;
+create or replace function public.start_game(p_code text, p_token uuid, p_rounds int, p_powers boolean default true, p_coins int default 300) returns void
 language plpgsql security definer set search_path = public as $$
 declare p players := _me(p_code, p_token);
 begin
   if not exists (select 1 from rooms where code = p_code and host_id = p.id and phase = 'lobby') then raise exception 'ホストだけが開始できます'; end if;
   if (select count(*) from players where room_code = p_code and not is_gm) < 2 then raise exception '2人以上必要です'; end if;
   if p_rounds is null or p_rounds not between 1 and 10 then raise exception 'ラウンド数は1〜10です'; end if;
-  update rooms set phase = 'talk', round = 1, total_rounds = p_rounds, powers = coalesce(p_powers, true), deadline = now() + interval '62 seconds' where code = p_code;
+  if p_coins is null or p_coins not between 0 and 5000 then raise exception '最初のコインは0〜5000で入力してください'; end if;
+  update players set coins = p_coins where room_code = p_code;
+  update rooms set start_coins = p_coins, phase = 'talk', round = 1, total_rounds = p_rounds, powers = coalesce(p_powers, true), deadline = now() + interval '62 seconds' where code = p_code;
 end $$;
 
 create or replace function public.skip_talk(p_code text, p_token uuid) returns void
@@ -307,7 +311,7 @@ begin
   if not exists (select 1 from rooms where code = p_code and host_id = p.id and phase = 'finished') then return; end if;
   delete from promises where room_code = p_code;
   delete from items where room_code = p_code;
-  update players set coins = 300, declared = null, vote = null, bonus = null, final = null, rank = null where room_code = p_code;
+  update players set coins = (select start_coins from rooms where code = p_code), declared = null, vote = null, bonus = null, final = null, rank = null where room_code = p_code;
   update rooms set phase = 'lobby', round = 0, last_result = null where code = p_code;
 end $$;
 
@@ -372,7 +376,7 @@ end $$;
 
 revoke execute on function public._me(text, uuid), public._advance(text) from public, anon, authenticated;
 grant execute on function
-  public.create_room(text), public.join_room(text, text), public.start_game(text, uuid, int, boolean),
+  public.create_room(text), public.join_room(text, text), public.start_game(text, uuid, int, boolean, int),
   public.skip_talk(text, uuid), public.choose(text, uuid, text), public.send_message(text, uuid, text),
   public.play_again(text, uuid), public.leave_room(text, uuid),
   public.propose_promise(text, uuid, text, text), public.answer_promise(text, uuid, bigint, boolean),

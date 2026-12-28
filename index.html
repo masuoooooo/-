@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <main>
@@ -82,7 +82,7 @@
       <table>
         <tr><td>プレイヤー</td><th>2〜20人</th></tr>
         <tr><td>ラウンド数</td><th>1〜10</th></tr>
-        <tr><td>最初のコイン</td><th>300</th></tr>
+        <tr><td>最初のコイン</td><th>300（GMが変更可）</th></tr>
         <tr><td>順位ボーナス</td><th>🥇+300 🥈+200 🥉+100</th></tr>
       </table>
       <p>部屋を作った人はゲームマスター（GM）。進行役でプレイはせず、参加者を退出させられる</p>
@@ -99,6 +99,9 @@
     <button id="invite" class="sub">招待リンクをコピー</button>
     <label id="roundsLabel">ラウンド数
       <select id="rounds"><option value="1">1ラウンド</option><option value="2">2ラウンド</option><option value="3">3ラウンド</option><option value="4">4ラウンド</option><option value="5">5ラウンド</option><option value="6">6ラウンド</option><option value="7">7ラウンド</option><option value="8">8ラウンド</option><option value="9">9ラウンド</option><option value="10" selected>10ラウンド</option></select>
+    </label>
+    <label id="coinsLabel">最初のコイン（0〜5000）
+      <input id="coins" type="number" inputmode="numeric" min="0" max="5000" step="1" value="300">
     </label>
     <label id="powersLabel" class="check"><input type="checkbox" id="powers" checked> 権利（約束・告発・便乗）あり<br><small>初めて遊ぶ時は外すと簡単です</small></label>
     <button id="start">ゲーム開始</button>
@@ -143,7 +146,7 @@
 <button id="mute" class="link"></button>
 </main>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

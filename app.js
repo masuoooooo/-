@@ -303,7 +303,7 @@ function render(s) {
   $("gmLine").textContent = s.gm ? `🎩 ゲームマスター：${s.gm}${s.me.is_gm ? "（あなた）" : ""}` : "";
   for (const node of [$("choiceLabel"), $("a").parentElement]) node.hidden = s.me.is_gm;
   $("lobby").hidden = s.phase !== "lobby";
-  $("start").hidden = $("roundsLabel").hidden = $("powersLabel").hidden = !s.me.is_host;
+  $("start").hidden = $("roundsLabel").hidden = $("powersLabel").hidden = $("coinsLabel").hidden = !s.me.is_host;
   $("start").disabled = s.players.length < 2;
   $("choice").hidden = !["talk", "vote"].includes(s.phase);
   // 時間切れでも、全員の宣言がそろうまでは次へ進まない
@@ -351,7 +351,11 @@ $("rejoin").onclick = () => {
 drawRejoin();
 $("create").onclick = () => enter("create_room", { p_name: $("name").value });
 $("join").onclick = () => enter("join_room", { p_code: $("code").value, p_name: $("name").value });
-$("start").onclick = () => act("start_game", { p_rounds: Number($("rounds").value), p_powers: $("powers").checked });
+$("start").onclick = () => {
+  const text = $("coins").value.trim(), coins = Number(text);
+  if (!text || !Number.isInteger(coins) || coins < 0 || coins > 5000) return alert("最初のコインは0〜5000の整数で入力してください");
+  act("start_game", { p_rounds: Number($("rounds").value), p_powers: $("powers").checked, p_coins: coins });
+};
 $("skip").onclick = () => act("skip_talk");
 $("again").onclick = () => act("play_again");
 $("a").onclick = () => act("choose", { p_choice: "A" });
