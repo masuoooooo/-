@@ -90,13 +90,15 @@ begin
   elsif r.phase = 'vote' and (now() >= r.deadline or not exists (
       select 1 from players where room_code = p_code and vote is null and not is_gm
         and last_seen > now() - interval '15 seconds')) then
+    -- 時間内に選ばなかった人は、宣言した答えを自動で選ぶ
+    update players set vote = coalesce(declared, 'A') where room_code = p_code and vote is null and not is_gm;
     select count(*) filter (where vote = 'A'), count(*) filter (where vote = 'B'),
            count(*) filter (where vote = 'C'), count(*) filter (where vote <> declared)
       into a, b, c, t from players where room_code = p_code;
     with v as (
       -- vp は投票そのものの点数（便乗で写し取る分）
       select id, name, declared, vote, coins, m *
-        case when vote is null then -20
+        case
           -- A=協力 B=裏切り: 全員協力 +20 / 裏切りが半数以下なら裏切り +30・協力 -20 / 半数超は裏切り -50・協力 -20
           -- C=予言: 裏切りが1人でも出れば +10 / 出なければ -20。半数の判定は協力と裏切りの人数だけで行う
              when vote = 'C' then (case when b > 0 then 10 else -20 end)
@@ -107,12 +109,11 @@ begin
       from players where room_code = p_code and not is_gm
     ), base as (
       select id, name, declared, vote, coins, vp + m *
-        case when vote is null or declared is null then 0
-             when vote = declared then 5
+        case when vote = declared then 5
              else 0 end as delta -- 宣言と違っても増減なし
       from v
     ), used as (
-      -- 有効な告発・便乗。投票していない人がいるものは無効
+      -- 告発・便乗
       select i.kind, me.id as me_id, me.name as me_name, tg.id as tg_id, tg.name as tg_name,
         tg.vote <> tg.declared as hit, tg.vp as tg_vp
       from items i join v me on me.id = i.player_id join v tg on tg.id = i.target_id
@@ -129,7 +130,7 @@ begin
     ), extra as (
       select id, sum(pts)::int as pts, jsonb_agg(note || jsonb_build_object('pts', pts)) as notes from fx group by id
     ), pr as (
-      -- 約束した2人を1行ずつにする。どちらかが未投票なら約束は無効
+      -- 約束した2人を1行ずつにする
       select me.id, other.name as partner, x.choice, me.vote = x.choice as kept,
         (case when me.vote = x.choice and other.vote = x.choice then 15
               when me.vote = x.choice then -20

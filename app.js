@@ -243,7 +243,6 @@ function renderResult(s) {
     const done = reveal.shown === r.rows.length;
     const votes = (v) => open.filter((x) => x.vote === v).length;
     head.textContent = !done ? `開票中… ${reveal.shown}/${r.rows.length}`
-      : r.a + r.b + (r.c || 0) === 0 ? "投票なし"
       : r.b === 0 ? (r.c ? "裏切りなし！予言は外れ" : "全員協力！")
       : r.b <= r.a ? ((r.c || 0) >= r.b ? "裏切りは見破られた！" : "裏切り成功！")
       : "裏切りすぎ！全員損";
@@ -259,7 +258,7 @@ function renderResult(s) {
 const betrayed = (row) => Boolean(row.vote && row.declared && row.vote !== row.declared);
 
 function card(row) {
-  const kind = !row.vote ? "無投票" : !row.declared ? "宣言なし" : betrayed(row) ? "🗡 寝返り！" : "宣言どおり";
+  const kind = !row.declared ? "宣言なし" : betrayed(row) ? "🗡 寝返り！" : "宣言どおり";
   const li = el("li", "", betrayed(row) ? "betray" : "");
   const top = el("div", "", "who");
   top.append(el("b", row.name), el("span", kind), el("b", `${row.delta > 0 ? "+" : ""}${row.delta}`, "delta"));
