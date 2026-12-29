@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 </head>
 <body>
 <main>
@@ -26,6 +26,7 @@
   <p id="gmLine"></p>
   <div id="lobby">
     <button id="invite" class="sub">招待リンクをコピー</button>
+    <label id="gmPlayLabel" class="check"><input type="checkbox" id="gmPlay"> GM（自分）もプレイする<br><small>外すと観戦：全員の選択がリアルタイムで見えます</small></label>
     <label id="roundsLabel">ラウンド数
       <select id="rounds"><option value="1">1ラウンド</option><option value="2">2ラウンド</option><option value="3">3ラウンド</option><option value="4">4ラウンド</option><option value="5">5ラウンド</option><option value="6">6ラウンド</option><option value="7">7ラウンド</option><option value="8">8ラウンド</option><option value="9">9ラウンド</option><option value="10" selected>10ラウンド</option></select>
     </label>
@@ -34,6 +35,13 @@
     </label>
     <label id="powersLabel" class="check"><input type="checkbox" id="powers" checked> 権利（約束・告発・便乗）あり<br><small>初めて遊ぶ時は外すと簡単です</small></label>
     <button id="start">ゲーム開始</button>
+  </div>
+  <div id="watch" class="panel" hidden>
+    <b>👀 観戦中（あなたにだけ表示）</b>
+    <p id="watchCount"></p>
+    <ul id="watchList"></ul>
+    <b>動き</b>
+    <ul id="watchMoves"></ul>
   </div>
   <div id="choice">
     <div id="incoming"></div>
@@ -163,12 +171,12 @@
         <tr><td>最初のコイン</td><th>300（GMが変更可）</th></tr>
         <tr><td>順位ボーナス</td><th>🥇+300 🥈+200 🥉+100</th></tr>
       </table>
-      <p>部屋を作った人はゲームマスター（GM）。進行役でプレイはせず、参加者を退出させられる</p>
+      <p>部屋を作った人はゲームマスター（GM）。開始前にプレイするか観戦するかを選ぶ。観戦中は全員の選択がリアルタイムで見える。参加者を退出させられる</p>
     </details>
   </details>
 </dialog>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="config.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>

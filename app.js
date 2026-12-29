@@ -154,13 +154,59 @@ function renderPlayers(s) {
     const coins = s.phase === "finished"
       ? `${p.rank}位 ${p.final}コイン（ボーナス+${p.bonus}）` : `${p.coins}コイン`;
     li.append(el("span", `${p.name}${mark}`), el("span", tag, "tag"), el("b", coins));
-    if (s.me.is_gm) {
+    if (s.me.is_gm && p.name !== s.gm) {
       const kick = el("button", "退出", "kick");
       kick.onclick = () => { if (confirm(`${p.name}さんを退出させますか？`)) act("kick_player", { p_name: p.name }); };
       li.append(kick);
     }
     return li;
   }));
+}
+
+// 観戦中のGM向け：全員の宣言と、いま選んでいる答えをリアルタイムで表示する
+let watchSeen = null, watchRound = "", watchKey = "", watchMoves = [];
+function renderWatch(s) {
+  const list = s.watch;
+  $("watch").hidden = !list;
+  if (!list) return;
+  const key = JSON.stringify([session.code, s.round, s.phase, list]);
+  if (key === watchKey) return; // 変化がない時は作り直さない
+  watchKey = key;
+  const round = `${session.code}:${s.round}`;
+  if (round !== watchRound) { watchRound = round; watchSeen = null; watchMoves = []; }
+  // 前回との違いを「動き」として残す
+  const now = new Map(list.map((p) => [p.name, p]));
+  for (const p of list) {
+    const old = watchSeen?.get(p.name);
+    if (!old) continue;
+    if (p.declared !== old.declared) watchMoves.unshift(`${p.name}：「${LABEL[p.declared]}」と宣言`);
+    if (p.vote !== old.vote && p.vote) watchMoves.unshift(old.vote
+      ? `${p.name}：${LABEL[old.vote]} → ${LABEL[p.vote]} に変更` : `${p.name}：${LABEL[p.vote]} を選んだ`);
+    for (const [k, verb] of [["accuse", "を告発"], ["ride", "に便乗"]]) {
+      if (p[k] !== old[k]) watchMoves.unshift(p[k] ? `${p.name}：${p[k]}さん${verb}` : `${p.name}：${k === "accuse" ? "告発" : "便乗"}を取り消し`);
+    }
+  }
+  watchSeen = now;
+  watchMoves = watchMoves.slice(0, 20);
+  const voting = s.phase === "vote";
+  const count = (v) => list.filter((p) => (voting ? p.vote : p.declared) === v).length;
+  $("watchCount").textContent = `${voting ? "いまの選択" : "いまの宣言"}　協力 ${count("A")}・裏切り ${count("B")}・予言 ${count("C")}・まだ ${count(null)}`;
+  $("watchList").replaceChildren(...list.map((p) => {
+    const li = el("li", "", voting && p.vote && betrayed(p) ? "betray" : "");
+    const chip = (title, v) => {
+      const box = el("div", "", `chip ${v || "none"}`);
+      box.append(el("small", title), el("b", LABEL[v] || "まだ"));
+      return box;
+    };
+    const flow = el("div", "", "flow");
+    flow.append(chip("宣言", p.declared));
+    if (voting) flow.append(el("span", "➜", "arrow"), chip("選択", p.vote));
+    li.append(el("b", p.name), flow);
+    if (p.accuse) li.append(el("div", `🔎 ${p.accuse}さんを告発`, "pline"));
+    if (p.ride) li.append(el("div", `🚣 ${p.ride}さんに便乗`, "pline"));
+    return li;
+  }));
+  $("watchMoves").replaceChildren(...watchMoves.map((m) => el("li", m)));
 }
 
 let partnerKey = "";
@@ -182,8 +228,8 @@ function renderPromise(s) {
   if (!pr) return;
   $("promises").replaceChildren(...pr.list.map((x) => el("li", `${x.from} 🤝 ${x.to}：2人で${LABEL[x.choice]}`)));
   const joined = pr.list.some((x) => x.from === s.me.name || x.to === s.me.name); // このラウンドの約束
-  $("promiseForm").hidden = !talking || pr.used || joined || s.me.is_gm;
-  $("promiseNote").textContent = !talking || s.me.is_gm ? "" : joined ? "このラウンドは約束が成立しています" : pr.used ? "あなたはもう約束に誘いました"
+  $("promiseForm").hidden = !talking || pr.used || joined || !s.me.playing;
+  $("promiseNote").textContent = !talking || !s.me.playing ? "" : joined ? "このラウンドは約束が成立しています" : pr.used ? "あなたはもう約束に誘いました"
     : pr.outgoing ? `${pr.outgoing.to}さんの返事待ち（2人で${LABEL[pr.outgoing.choice]}）` : "相手を選んで申し込もう";
   const names = s.players.map((p) => p.name).filter((n) => n !== s.me.name && !pr.taken.includes(n));
   const key = JSON.stringify(names);
@@ -197,7 +243,7 @@ function renderPromise(s) {
 
 const itemKeys = {};
 function renderItems(s) {
-  $("items").hidden = s.phase !== "vote" || !s.items || s.me.is_gm || s.powers === false;
+  $("items").hidden = s.phase !== "vote" || !s.items || !s.me.playing || s.powers === false;
   if ($("items").hidden) return;
   for (const [kind, label] of [["accuse", "告発する"], ["ride", "便乗する"]]) {
     const item = s.items[kind], select = $(`${kind}Target`), button = $(kind);
@@ -232,8 +278,8 @@ function renderNext(s) {
   $("nextBox").hidden = !done;
   if (!done) return;
   const waiting = s.players.filter((p) => !p.ready);
-  const agreed = !s.me.is_gm && !waiting.some((p) => p.name === s.me.name);
-  $("next").hidden = s.me.is_gm;
+  const agreed = s.me.playing && !waiting.some((p) => p.name === s.me.name);
+  $("next").hidden = !s.me.playing;
   $("next").disabled = agreed;
   $("next").textContent = agreed ? "同意しました" : s.round < s.total ? "次に進む" : "最終結果へ";
   $("nextNote").textContent = `同意 ${s.players.length - waiting.length}/${s.players.length}人`
@@ -325,6 +371,7 @@ function breakdown(row) {
 }
 
 function render(s) {
+  s.me.playing ??= !s.me.is_gm; // SQLを更新する前でも今まで通り動くように
   lastState = s;
   drawClock();
   $("home").hidden = true; $("game").hidden = false;
@@ -337,12 +384,12 @@ function render(s) {
     result: `${roundName}開票フェーズ`,
     finished: "最終結果",
   }[s.phase];
-  $("gmLine").textContent = s.gm ? `🎩 ゲームマスター：${s.gm}${s.me.is_gm ? "（あなた）" : ""}` : "";
-  $("choiceLabel").hidden = s.me.is_gm;
+  $("gmLine").textContent = s.gm ? `🎩 ゲームマスター：${s.gm}${s.me.is_gm ? "（あなた）" : ""}${s.players.some((p) => p.name === s.gm) ? "・プレイ" : "・観戦"}` : "";
+  $("choiceLabel").hidden = !s.me.playing;
   $("lobby").hidden = s.phase !== "lobby";
   $("start").hidden = $("roundsLabel").hidden = $("powersLabel").hidden = $("coinsLabel").hidden = !s.me.is_host;
   $("start").disabled = s.players.length < 2;
-  $("choice").hidden = !["talk", "vote"].includes(s.phase);
+  $("choice").hidden = !["talk", "vote"].includes(s.phase) || (s.phase === "vote" && !s.me.playing);
   // 時間切れでも、全員の宣言がそろうまでは次へ進まない
   const waiting = s.phase === "talk" && s.seconds_left <= 0;
   const missing = waiting ? s.players.filter((p) => !p.declared).map((p) => p.name) : [];
@@ -357,12 +404,16 @@ function render(s) {
   // ボタンには、その答えを「宣言した」人を表示する（本当の選択は開票まで秘密）
   for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
     $(id).classList.toggle("on", picked === v);
-    $(id).disabled = s.me.is_gm;
+    $(id).disabled = !s.me.playing;
     const names = s.players.filter((p) => p.declared === v).map((p) => p.name);
     $(id).querySelector("small").textContent = `宣言 ${names.length}人${names.length ? `\n${names.join("\n")}` : ""}`;
   }
   $("again").hidden = !(s.phase === "finished" && s.me.is_host);
 
+  $("gmPlayLabel").hidden = !s.me.is_gm;
+  $("gmPlay").checked = s.me.playing;
+
+  renderWatch(s);
   renderPromise(s);
   renderItems(s);
   renderResult(s);
@@ -402,6 +453,7 @@ $("start").onclick = () => {
 };
 $("skip").onclick = () => act("skip_talk");
 $("next").onclick = () => act("ready_next");
+$("gmPlay").onchange = () => act("set_gm_play", { p_play: $("gmPlay").checked });
 $("rulesOpen").onclick = () => { $("rulesDialog").showModal(); $("rulesDialog").scrollTop = 0; };
 $("rulesClose").onclick = () => $("rulesDialog").close();
 $("again").onclick = () => act("play_again");

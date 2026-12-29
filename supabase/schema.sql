@@ -45,8 +45,10 @@ create table if not exists public.items (
   kind text not null,
   primary key (player_id, kind)
 );
--- ゲームマスター（部屋を作った人）はプレイヤーに数えない
+-- ゲームマスター（部屋を作った人）は、待合室でプレイするか観戦するかを選べる
 alter table public.players add column if not exists is_gm boolean not null default false;
+alter table public.players add column if not exists gm_plays boolean not null default false;
+alter table public.players add column if not exists playing boolean generated always as (not is_gm or gm_plays) stored;
 create table if not exists public.messages (
   id bigint generated always as identity primary key,
   room_code text not null references public.rooms(code) on delete cascade,
@@ -84,14 +86,14 @@ begin
   m := case when r.total_rounds > 1 and r.round >= r.total_rounds then 2 else 1 end; -- 最終ラウンドは2倍
   -- 宣言フェーズは時間が過ぎても、全員が宣言するまで待つ
   if r.phase = 'talk' and now() >= r.deadline and not exists (
-      select 1 from players where room_code = p_code and declared is null and not is_gm) then
+      select 1 from players where room_code = p_code and declared is null and playing) then
     delete from promises where room_code = p_code and not accepted;
     update rooms set phase = 'vote', deadline = now() + make_interval(secs => case when r.powers then 62 else 32 end) where code = p_code; -- 権利ありは60秒
   elsif r.phase = 'vote' and (now() >= r.deadline or not exists (
-      select 1 from players where room_code = p_code and vote is null and not is_gm
+      select 1 from players where room_code = p_code and vote is null and playing
         and last_seen > now() - interval '15 seconds')) then
     -- 時間内に選ばなかった人は、宣言した答えを自動で選ぶ
-    update players set vote = coalesce(declared, 'A') where room_code = p_code and vote is null and not is_gm;
+    update players set vote = coalesce(declared, 'A') where room_code = p_code and vote is null and playing;
     select count(*) filter (where vote = 'A'), count(*) filter (where vote = 'B'),
            count(*) filter (where vote = 'C'), count(*) filter (where vote <> declared)
       into a, b, c, t from players where room_code = p_code;
@@ -107,7 +109,7 @@ begin
              when b * 2 <= a + b then (case when c < b then (case when vote = 'B' then 15 else -10 end)
                                           when vote = 'B' then -10 else 0 end) -- 見破り: 協力は±0
              else (case when vote = 'B' then -25 else -10 end) end as vp
-      from players where room_code = p_code and not is_gm
+      from players where room_code = p_code and playing
     ), base as (
       select id, name, declared, vote, coins, vp as base_pts,
         m * case when vote = declared then 5 else 0 end as bonus_pts, -- 宣言と違っても増減なし
@@ -162,12 +164,12 @@ begin
     update rooms set phase = 'result', deadline = now() + make_interval(secs => (res->>'duration')::int), last_result = res where code = p_code;
   -- 開票のあとは、プレイヤー全員が「次に進む」を押すまで待つ
   elsif r.phase = 'result' and not exists (
-      select 1 from players where room_code = p_code and not ready and not is_gm) then
+      select 1 from players where room_code = p_code and not ready and playing) then
     if r.round < r.total_rounds then
       update players set declared = null, vote = null where room_code = p_code;
       update rooms set phase = 'talk', round = round + 1, deadline = now() + interval '62 seconds' where code = p_code;
     else
-      with x as (select id, rank() over (order by coins desc) as rk from players where room_code = p_code and not is_gm)
+      with x as (select id, rank() over (order by coins desc) as rk from players where room_code = p_code and playing)
       update players pl set rank = x.rk,
         bonus = case x.rk when 1 then 300 when 2 then 200 when 3 then 100 else 0 end,
         final = least(5000, pl.coins + case x.rk when 1 then 300 when 2 then 200 when 3 then 100 else 0 end)
@@ -185,7 +187,7 @@ begin
   select * into r from rooms where code = upper(btrim(p_code)) for update;
   if r.code is null then raise exception '部屋が見つかりません'; end if;
   if r.phase <> 'lobby' then raise exception 'ゲームが始まっているため参加できません'; end if;
-  if (select count(*) from players where room_code = r.code and not is_gm) >= 20 then raise exception '満員です（最大20人）'; end if;
+  if (select count(*) from players where room_code = r.code and playing) >= 20 then raise exception '満員です（最大20人）'; end if;
   if exists (select 1 from players where room_code = r.code and name = n) then raise exception 'その名前は使われています'; end if;
   insert into players (room_code, name) values (r.code, n) returning * into p;
   update rooms set host_id = p.id where code = r.code and host_id is null;
@@ -220,11 +222,22 @@ language plpgsql security definer set search_path = public as $$
 declare p players := _me(p_code, p_token);
 begin
   if not exists (select 1 from rooms where code = p_code and host_id = p.id and phase = 'lobby') then raise exception 'ホストだけが開始できます'; end if;
-  if (select count(*) from players where room_code = p_code and not is_gm) < 2 then raise exception '2人以上必要です'; end if;
+  if (select count(*) from players where room_code = p_code and playing) < 2 then raise exception '2人以上必要です'; end if;
   if p_rounds is null or p_rounds not between 1 and 10 then raise exception 'ラウンド数は1〜10です'; end if;
   if p_coins is null or p_coins not between 0 and 5000 then raise exception '最初のコインは0〜5000で入力してください'; end if;
   update players set coins = p_coins where room_code = p_code;
   update rooms set start_coins = p_coins, phase = 'talk', round = 1, total_rounds = p_rounds, powers = coalesce(p_powers, true), deadline = now() + interval '62 seconds' where code = p_code;
+end $$;
+
+-- GMの「プレイする／観戦する」の切り替え（選択が見えてしまうので、待合室だけ）
+create or replace function public.set_gm_play(p_code text, p_token uuid, p_play boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players := _me(p_code, p_token);
+begin
+  if not p.is_gm then raise exception 'ゲームマスターだけが切り替えられます'; end if;
+  if (select phase from rooms where code = p_code) <> 'lobby' then raise exception '切り替えはゲーム開始前だけです'; end if;
+  if coalesce(p_play, false) and (select count(*) from players where room_code = p_code and not is_gm) >= 20 then raise exception '満員です（最大20人）'; end if;
+  update players set gm_plays = coalesce(p_play, false) where id = p.id;
 end $$;
 
 create or replace function public.ready_next(p_code text, p_token uuid) returns void
@@ -249,7 +262,7 @@ language plpgsql security definer set search_path = public as $$
 declare p players := _me(p_code, p_token); ph text;
 begin
   if p_choice is null or p_choice not in ('A', 'B', 'C') then raise exception '協力・裏切り・予言から選んでください'; end if;
-  if p.is_gm then raise exception 'ゲームマスターは投票できません'; end if;
+  if not p.playing then raise exception '観戦中は投票できません'; end if;
   perform _advance(p_code);
   select phase into ph from rooms where code = p_code;
   if ph = 'talk' then update players set declared = p_choice where id = p.id; perform _advance(p_code);
@@ -267,7 +280,7 @@ begin
   if r.phase <> 'talk' then raise exception '約束は宣言フェーズだけ申し込めます'; end if;
   if p_choice is null or p_choice not in ('A', 'B', 'C') then raise exception '約束の内容を選んでください'; end if;
   select * into other from players where room_code = p_code and name = p_to;
-  if p.is_gm or other.id is null or other.id = p.id or other.is_gm then raise exception '相手を選んでください'; end if;
+  if not p.playing or other.id is null or other.id = p.id or not other.playing then raise exception '相手を選んでください'; end if;
   if exists (select 1 from promises where room_code = p_code and accepted and from_id = p.id) then raise exception '約束に誘えるのは1ゲームに1回です'; end if;
   if exists (select 1 from promises where room_code = p_code and accepted and round = r.round and p.id in (from_id, to_id)) then raise exception 'このラウンドはもう約束しています'; end if;
   if exists (select 1 from promises where room_code = p_code and accepted and round = r.round and other.id in (from_id, to_id)) then raise exception 'その人はこのラウンドはもう約束しています'; end if;
@@ -308,7 +321,7 @@ begin
      or exists (select 1 from promises where room_code = p_code and accepted and round = r.round and from_id = p.id)
     then raise exception '権利は1ラウンドに1つまでです'; end if;
   select * into other from players where room_code = p_code and name = p_to;
-  if p.is_gm or other.id is null or other.id = p.id or other.is_gm then raise exception '相手を選んでください'; end if;
+  if not p.playing or other.id is null or other.id = p.id or not other.playing then raise exception '相手を選んでください'; end if;
   if p_kind = 'accuse' and other.declared is null then raise exception '宣言していない人は告発できません'; end if;
   insert into items (room_code, round, player_id, target_id, kind) values (p_code, r.round, p.id, other.id, p_kind);
 end $$;
@@ -362,13 +375,21 @@ begin
   return jsonb_build_object(
     'phase', r.phase, 'round', r.round, 'total', r.total_rounds, 'powers', r.powers,
     'seconds_left', greatest(0, extract(epoch from r.deadline - now())),
-    'me', jsonb_build_object('name', p.name, 'declared', p.declared, 'vote', p.vote, 'is_host', r.host_id = p.id, 'is_gm', p.is_gm),
+    'me', jsonb_build_object('name', p.name, 'declared', p.declared, 'vote', p.vote, 'is_host', r.host_id = p.id, 'is_gm', p.is_gm, 'playing', p.playing),
+    -- 観戦中のGMにだけ、いまの選択と権利の使用を見せる
+    'watch', case when p.is_gm and not p.playing and r.phase in ('talk', 'vote') then (
+      select coalesce(jsonb_agg(jsonb_build_object('name', pl.name, 'declared', pl.declared, 'vote', pl.vote,
+        'accuse', (select tg.name from items i join players tg on tg.id = i.target_id
+          where i.player_id = pl.id and i.round = r.round and i.kind = 'accuse'),
+        'ride', (select tg.name from items i join players tg on tg.id = i.target_id
+          where i.player_id = pl.id and i.round = r.round and i.kind = 'ride')) order by pl.joined_at), '[]'::jsonb)
+      from players pl where pl.room_code = p_code and pl.playing) end,
     'gm', (select name from players where room_code = p_code and is_gm),
     'players', (select coalesce(jsonb_agg(jsonb_build_object(
         'name', name, 'coins', coins, 'declared', declared, 'voted', vote is not null, 'ready', ready,
         'online', last_seen > now() - interval '15 seconds', 'is_host', id = r.host_id,
         'bonus', bonus, 'final', final, 'rank', rank) order by rank, joined_at), '[]'::jsonb)
-      from players where room_code = p_code and not is_gm),
+      from players where room_code = p_code and playing),
     'promise', jsonb_build_object(
       'used', exists (select 1 from promises where room_code = p_code and accepted and from_id = p.id),
       'list', coalesce((select jsonb_agg(jsonb_build_object('from', f.name, 'to', t.name, 'choice', x.choice) order by x.id)
@@ -395,7 +416,7 @@ end $$;
 revoke execute on function public._me(text, uuid), public._advance(text) from public, anon, authenticated;
 grant execute on function
   public.create_room(text), public.join_room(text, text), public.start_game(text, uuid, int, boolean, int),
-  public.skip_talk(text, uuid), public.ready_next(text, uuid), public.choose(text, uuid, text), public.send_message(text, uuid, text),
+  public.skip_talk(text, uuid), public.set_gm_play(text, uuid, boolean), public.ready_next(text, uuid), public.choose(text, uuid, text), public.send_message(text, uuid, text),
   public.play_again(text, uuid), public.leave_room(text, uuid),
   public.propose_promise(text, uuid, text, text), public.answer_promise(text, uuid, bigint, boolean),
   public.use_item(text, uuid, text, text),
