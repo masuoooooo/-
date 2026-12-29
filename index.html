@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
 <body>
 <main>
@@ -43,7 +43,7 @@
   </div>
   <div id="items" class="panel">
     <b>🎯 権利（各1ゲーム1回・開票まで秘密）</b>
-    <p>1ラウンドに使える権利は1つ（約束も含む）</p>
+    <p>1ラウンドに使える権利は1つ（自分が誘った約束も含む）</p>
     <p>投票がそろうと締め切るので、先に使おう</p>
     <p class="itemName">🔎 告発：寝返る人を当てる</p>
     <div class="pair"><select id="accuseTarget" aria-label="告発する相手"></select><button id="accuse"></button></div>
@@ -58,7 +58,7 @@
     <form id="say"><input id="msg" maxlength="100" placeholder="相談する" autocomplete="off"><button>送信</button></form>
   </div>
   <div id="promise" class="panel">
-    <b>🤝 約束（1ゲーム1回）</b>
+    <b>🤝 約束（誘えるのは1ゲーム1回）</b>
     <ul id="promises"></ul>
     <p id="promiseNote"></p>
     <div id="promiseForm">
@@ -137,6 +137,7 @@
       <p><small>GMが開始時に「権利なし」にすることもできる</small></p>
       <h4>🤝 約束（宣言フェーズ）</h4>
       <p>「2人で協力」「2人で裏切り」「2人で予言」から選ぶ。相手がOKすると成立し、全員に公開</p>
+      <p><b>権利を使うのは誘った側だけ</b>（誘われた側は減らない）。約束は1人1ラウンド1つまで</p>
       <table>
         <tr><td>2人とも守った</td><th><span class="up">両方 +15</span></th></tr>
         <tr><td>1人が破った</td><th><span class="up">破った人 +20</span><br><span class="down">守った人 −20</span></th></tr>
@@ -167,7 +168,7 @@
   </details>
 </dialog>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="config.js?v=50"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>

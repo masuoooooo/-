@@ -181,8 +181,9 @@ function renderPromise(s) {
   $("promise").hidden = !pr || s.powers === false || !["talk", "vote"].includes(s.phase) || (s.phase === "vote" && !pr.list.length);
   if (!pr) return;
   $("promises").replaceChildren(...pr.list.map((x) => el("li", `${x.from} 🤝 ${x.to}：2人で${LABEL[x.choice]}`)));
-  $("promiseForm").hidden = !talking || pr.used || s.me.is_gm;
-  $("promiseNote").textContent = !talking || s.me.is_gm ? "" : pr.used ? "あなたはもう約束を使いました"
+  const joined = pr.list.some((x) => x.from === s.me.name || x.to === s.me.name); // このラウンドの約束
+  $("promiseForm").hidden = !talking || pr.used || joined || s.me.is_gm;
+  $("promiseNote").textContent = !talking || s.me.is_gm ? "" : joined ? "このラウンドは約束が成立しています" : pr.used ? "あなたはもう約束に誘いました"
     : pr.outgoing ? `${pr.outgoing.to}さんの返事待ち（2人で${LABEL[pr.outgoing.choice]}）` : "相手を選んで申し込もう";
   const names = s.players.map((p) => p.name).filter((n) => n !== s.me.name && !pr.taken.includes(n));
   const key = JSON.stringify(names);
@@ -200,9 +201,9 @@ function renderItems(s) {
   if ($("items").hidden) return;
   for (const [kind, label] of [["accuse", "告発する"], ["ride", "便乗する"]]) {
     const item = s.items[kind], select = $(`${kind}Target`), button = $(kind);
-    // 1ラウンドに使える権利は1つ（約束が成立したラウンドも含む）
+    // 1ラウンドに使える権利は1つ（自分が誘った約束が成立したラウンドも含む）
     const other = s.items[kind === "accuse" ? "ride" : "accuse"].target
-      || s.promise.list.some((x) => x.from === s.me.name || x.to === s.me.name);
+      || s.promise.list.some((x) => x.from === s.me.name);
     const blocked = !item.used && !item.target && Boolean(other);
     const names = s.players.filter((p) => p.name !== s.me.name && (kind === "ride" || p.declared)).map((p) => p.name);
     const key = JSON.stringify(names);
@@ -298,7 +299,29 @@ function card(row) {
     line.append(el("b", `${x.pts > 0 ? "+" : ""}${x.pts}`, "delta"));
     li.append(line);
   }
+  if (row.base !== undefined) li.append(breakdown(row));
   return li;
+}
+
+const signed = (n) => `${n > 0 ? "+" : n < 0 ? "" : "±"}${n}`;
+
+// 得点の増減の内訳（タップで開閉）
+function breakdown(row) {
+  const rows = [
+    [`基本の点数（${LABEL[row.vote]}）`, row.base],
+    [row.vote === row.declared ? "宣言どおり" : "宣言と違う", row.bonus],
+    ...(row.items || []).map((x) => [x.type === "ride" ? "便乗" : x.type === "accuse" ? "告発" : "告発された", x.pts]),
+    ...(row.promise ? [["約束", row.promise.pts]] : []),
+    ["合計", row.delta],
+  ];
+  const box = el("details", "", "breakdown"), table = el("table", "");
+  for (const [label, n] of rows) {
+    const tr = el("tr", "");
+    tr.append(el("td", label), el("td", signed(n)));
+    table.append(tr);
+  }
+  box.append(el("summary", "内訳を見る"), table);
+  return box;
 }
 
 function render(s) {
