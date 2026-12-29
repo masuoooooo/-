@@ -300,7 +300,7 @@ function render(s) {
     finished: "最終結果",
   }[s.phase];
   $("gmLine").textContent = s.gm ? `🎩 ゲームマスター：${s.gm}${s.me.is_gm ? "（あなた）" : ""}` : "";
-  for (const node of [$("choiceLabel"), $("a").parentElement]) node.hidden = s.me.is_gm;
+  $("choiceLabel").hidden = s.me.is_gm;
   $("lobby").hidden = s.phase !== "lobby";
   $("start").hidden = $("roundsLabel").hidden = $("powersLabel").hidden = $("coinsLabel").hidden = !s.me.is_host;
   $("start").disabled = s.players.length < 2;
@@ -316,7 +316,13 @@ function render(s) {
   $("choiceLabel").textContent = s.phase === "talk"
     ? "何を選ぶか宣言しよう（ウソでもOK）"
     : `本当の票を入れよう（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
-  for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) $(id).classList.toggle("on", picked === v);
+  // ボタンには、その答えを「宣言した」人を表示する（本当の選択は開票まで秘密）
+  for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
+    $(id).classList.toggle("on", picked === v);
+    $(id).disabled = s.me.is_gm;
+    const names = s.players.filter((p) => p.declared === v).map((p) => p.name);
+    $(id).querySelector("small").textContent = `宣言 ${names.length}人${names.length ? `\n${names.join("\n")}` : ""}`;
+  }
   $("again").hidden = !(s.phase === "finished" && s.me.is_host);
 
   renderPromise(s);

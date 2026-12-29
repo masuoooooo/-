@@ -110,3 +110,9 @@ i.C { background:#ffd23f; }
 #promiseForm .pair button { font-size:.9rem; padding:12px 2px; }
 .rules .more ul { margin:0 0 10px; padding-left:20px; } .rules .more li { margin:4px 0; }
 .rules h3 i.C { display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:2px; vertical-align:-1px; }
+.ab { align-items:stretch; }
+.ab button { display:flex; flex-direction:column; justify-content:flex-start; align-items:center; min-width:0; }
+.ab button small { font-size:.8rem; font-weight:normal; margin-top:6px; white-space:pre-line; overflow-wrap:anywhere; line-height:1.4; }
+.ab button:disabled { opacity:1; cursor:default; }
+.ab button { flex:1 1 0; }
+.ab:has(.on) button:not(.on) { opacity:.65; }
