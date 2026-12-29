@@ -148,12 +148,12 @@ function renderPlayers(s) {
   $("players").replaceChildren(...list.map((p) => {
     const li = el("li", "", p.online ? "" : "off");
     let tag = "";
-    if (s.phase === "talk") tag = p.declared ? `宣言 ${LABEL[p.declared]}` : "考え中";
+    if (s.phase === "talk") tag = p.declared ? LABEL[p.declared] : "考え中";
     if (s.phase === "vote") tag = p.voted ? "選択済" : "選択中";
     const mark = `${p.is_host ? "👑" : ""}${p.name === s.me.name ? "（あなた）" : ""}`;
     const coins = s.phase === "finished"
       ? `${p.rank}位 ${p.final}コイン（ボーナス+${p.bonus}）` : `${p.coins}コイン`;
-    li.append(el("span", `${p.name}${mark}`), el("span", tag, "tag"), el("b", coins));
+    li.append(el("span", `${p.name}${mark}`), el("span", tag, s.phase === "talk" && p.declared ? `said ${p.declared}` : "tag"), el("b", coins));
     if (s.me.is_gm && p.name !== s.gm) {
       const kick = el("button", "退出", "kick");
       kick.onclick = () => { if (confirm(`${p.name}さんを退出させますか？`)) act("kick_player", { p_name: p.name }); };

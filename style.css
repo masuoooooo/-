@@ -135,3 +135,6 @@ body { padding-bottom:80px; }
 #watchList .pick { border-radius:8px; padding:2px 14px; font-size:1.1rem; }
 #watchList .pick.A { background:#1f6f4a; } #watchList .pick.B { background:#a8323a; } #watchList .pick.C { background:#8a6410; } #watchList .pick.none { background:#3a3550; }
 #watchList small { width:100%; margin-top:4px; color:var(--mute); }
+/* 順位表の宣言は、上の選択ボタンと同じ色のアイコンにする */
+#players li span.said { align-self:center; border-radius:8px; padding:0 12px; font-weight:bold; white-space:nowrap; }
+#players li span.said.A { background:#1f8a5b; } #players li span.said.B { background:#d13c42; } #players li span.said.C { background:#8a6410; }
