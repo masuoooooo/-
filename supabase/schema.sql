@@ -265,7 +265,10 @@ begin
   if not p.playing then raise exception '観戦中は投票できません'; end if;
   perform _advance(p_code);
   select phase into ph from rooms where code = p_code;
-  if ph = 'talk' then update players set declared = p_choice where id = p.id; perform _advance(p_code);
+  if ph = 'talk' then
+    update players set declared = p_choice where id = p.id and declared is null;
+    if not found then raise exception '宣言はもう確定しています'; end if;
+    perform _advance(p_code);
   elsif ph = 'vote' then update players set vote = p_choice where id = p.id; perform _advance(p_code);
   end if;
 end $$;
@@ -303,6 +306,9 @@ begin
   update promises set accepted = true where id = x.id;
   delete from promises where room_code = p_code and not accepted
     and (from_id in (p.id, x.from_id) or to_id in (p.id, x.from_id));
+  -- 約束が成立したら、2人の宣言は約束の内容で確定する
+  update players set declared = x.choice where id in (p.id, x.from_id);
+  perform _advance(p_code);
 end $$;
 
 create or replace function public.use_item(p_code text, p_token uuid, p_kind text, p_to text) returns void

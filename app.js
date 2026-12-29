@@ -188,6 +188,7 @@ function renderWatch(s) {
   }));
 }
 
+let draft = { key: "", choice: null }; // 確定前の宣言
 let partnerKey = "";
 function renderPromise(s) {
   const pr = s.promise;
@@ -376,14 +377,21 @@ function render(s) {
   $("waiting").textContent = `⏳ 宣言を待っています：${missing.join("、")}`
     + (s.me.is_gm ? "（戻らない人は順位表の「退出」で外せます）" : "");
   $("skip").hidden = !(s.phase === "talk" && s.me.is_host) || waiting;
-  const picked = s.phase === "talk" ? s.me.declared : s.me.vote;
+  // 宣言は、ボタンで選んでから「確定」を押すまで送らない
+  const pickKey = `${session.code}:${s.round}`;
+  if (draft.key !== pickKey || s.phase !== "talk") draft = { key: pickKey, choice: null };
+  const fixed = s.phase === "talk" && !!s.me.declared;
+  const picked = s.phase === "talk" ? s.me.declared || draft.choice : s.me.vote;
+  $("confirm").hidden = !(s.phase === "talk" && s.me.playing && !fixed);
+  $("confirm").disabled = !draft.choice;
+  $("confirm").textContent = draft.choice ? `「${LABEL[draft.choice]}」で宣言を確定` : "選んでから確定してください";
   $("choiceLabel").textContent = s.phase === "talk"
-    ? "何を選ぶか宣言しよう（ウソでもOK）"
+    ? (fixed ? `宣言を確定しました：${LABEL[s.me.declared]}` : "何を選ぶか宣言しよう（ウソでもOK）")
     : `本当の票を入れよう（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
   // ボタンには、その答えを「宣言した」人を表示する（本当の選択は開票まで秘密）
   for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
     $(id).classList.toggle("on", picked === v);
-    $(id).disabled = !s.me.playing;
+    $(id).disabled = !s.me.playing || fixed;
     const names = s.players.filter((p) => p.declared === v).map((p) => p.name);
     $(id).querySelector("small").textContent = `宣言 ${names.length}人${names.length ? `\n${names.join("\n")}` : ""}`;
   }
@@ -434,9 +442,14 @@ $("gmPlay").onchange = () => act("set_gm_play", { p_play: $("gmPlay").checked })
 $("rulesOpen").onclick = () => { $("rulesDialog").showModal(); $("rulesDialog").scrollTop = 0; };
 $("rulesClose").onclick = () => $("rulesDialog").close();
 $("again").onclick = () => act("play_again");
-$("a").onclick = () => act("choose", { p_choice: "A" });
-$("b").onclick = () => act("choose", { p_choice: "B" });
-$("c").onclick = () => act("choose", { p_choice: "C" });
+for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
+  $(id).onclick = () => {
+    if (lastState?.phase !== "talk") return act("choose", { p_choice: v });
+    draft.choice = v;
+    render(lastState);
+  };
+}
+$("confirm").onclick = () => { if (draft.choice) act("choose", { p_choice: draft.choice }); };
 $("leave").onclick = async () => {
   if (lastState && !["lobby", "finished"].includes(lastState.phase)
       && !confirm("退出すると、このゲームには戻れません。退出しますか？")) return;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 </head>
 <body>
 <main>
@@ -45,6 +45,7 @@
     <div id="incoming"></div>
     <p id="choiceLabel"></p>
     <div class="ab"><button id="a">協力<small></small></button><button id="b">裏切り<small></small></button><button id="c">予言<small></small></button></div>
+    <button id="confirm" hidden></button>
     <button id="skip" class="sub">相談を終えて選択へ</button>
   </div>
   <div id="items" class="panel">
@@ -93,7 +94,7 @@
     </ol>
     <details class="more"><summary>💬 宣言フェーズ（60秒）</summary>
       <ul>
-        <li>チャットで相談し、<b>協力・裏切り・予言</b>のどれにするか宣言する</li>
+        <li>チャットで相談し、<b>協力・裏切り・予言</b>のどれにするか選び、<b>確定ボタン</b>で宣言する（確定後は変えられない）</li>
         <li><b>宣言はウソでもOK</b>（あとで違う手を選べる）</li>
         <li><b>全員が宣言するまで</b>次へ進まない</li>
         <li>約束の権利は、ここで申し込む</li>
@@ -142,6 +143,7 @@
       <p><small>GMが開始時に「権利なし」にすることもできる</small></p>
       <h4>🤝 約束（宣言フェーズ）</h4>
       <p>「2人で協力」「2人で裏切り」「2人で予言」から選ぶ。相手がOKすると成立し、全員に公開</p>
+      <p>成立した時点で、2人の宣言は<b>約束の内容で確定</b>（先に確定した宣言は上書き）</p>
       <p><b>権利を使うのは誘った側だけ</b>（誘われた側は減らない）。約束は1人1ラウンド1つまで</p>
       <table>
         <tr><td>2人とも守った</td><th><span class="up">両方 +15</span></th></tr>
@@ -174,7 +176,7 @@
   </details>
 </dialog>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=56"></script>
-<script src="app.js?v=56"></script>
+<script src="config.js?v=57"></script>
+<script src="app.js?v=57"></script>
 </body>
 </html>
