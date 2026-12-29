@@ -104,7 +104,8 @@ begin
              when vote = 'C' then (case when b > 0 then 5 else -10 end)
              when b = 0 then 10
           -- 予言の人数が裏切りの人数以上なら「見破り」: 裏切りは +15 ではなく -10
-             when b * 2 <= a + b then (case when vote = 'B' and c < b then 15 else -10 end)
+             when b * 2 <= a + b then (case when c < b then (case when vote = 'B' then 15 else -10 end)
+                                          when vote = 'B' then -10 else 0 end) -- 見破り: 協力は±0
              else (case when vote = 'B' then -25 else -10 end) end as vp
       from players where room_code = p_code and not is_gm
     ), base as (
