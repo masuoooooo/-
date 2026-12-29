@@ -104,7 +104,7 @@ function drawClock() {
       : s.total > 1 && s.round === s.total ? "🔥 最終ラウンド（点数2倍）" : `第${s.round}ラウンド`;
     $("bannerTitle").textContent = { talk: "宣言フェーズ", vote: "選択フェーズ", result: "開票フェーズ", finished: "最終結果" }[s.phase];
   }
-  const over = !s.deadline || (s.phase === "result" && left <= 0);
+  const over = !s.deadline || s.phase === "result"; // 開票中は秒数を出さない
   $("clock").hidden = over;
   if (over) return;
   const shown = Math.min(limit, left);
