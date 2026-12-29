@@ -99,13 +99,13 @@ begin
       -- vp は投票そのものの点数（便乗で写し取る分）
       select id, name, declared, vote, coins, m *
         case
-          -- A=協力 B=裏切り: 全員協力 +20 / 裏切りが半数以下なら裏切り +30・協力 -20 / 半数超は裏切り -50・協力 -20
-          -- C=予言: 裏切りが1人でも出れば +10 / 出なければ -20。半数の判定は協力と裏切りの人数だけで行う
-             when vote = 'C' then (case when b > 0 then 10 else -20 end)
-             when b = 0 then 20
-          -- 予言の人数が裏切りの人数以上なら「見破り」: 裏切りは +30 ではなく -20
-             when b * 2 <= a + b then (case when vote = 'B' and c < b then 30 else -20 end)
-             else (case when vote = 'B' then -50 else -20 end) end as vp
+          -- A=協力 B=裏切り: 全員協力 +10 / 裏切りが半数以下なら裏切り +15・協力 -10 / 半数超は裏切り -25・協力 -10
+          -- C=予言: 裏切りが1人でも出れば +5 / 出なければ -10。半数の判定は協力と裏切りの人数だけで行う
+             when vote = 'C' then (case when b > 0 then 5 else -10 end)
+             when b = 0 then 10
+          -- 予言の人数が裏切りの人数以上なら「見破り」: 裏切りは +15 ではなく -10
+             when b * 2 <= a + b then (case when vote = 'B' and c < b then 15 else -10 end)
+             else (case when vote = 'B' then -25 else -10 end) end as vp
       from players where room_code = p_code and not is_gm
     ), base as (
       select id, name, declared, vote, coins, vp + m *
