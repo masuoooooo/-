@@ -400,8 +400,6 @@ function render(s) {
 
   renderPlayers(s);
 
-  $("msg").disabled = s.phase === "vote";
-  $("msg").placeholder = s.phase === "vote" ? "選択中は発言できません" : "相談する";
   const log = JSON.stringify(s.messages);
   if (log !== lastLog) {
     lastLog = log;

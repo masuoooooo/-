@@ -331,7 +331,6 @@ language plpgsql security definer set search_path = public as $$
 declare p players := _me(p_code, p_token); m text := btrim(p_body);
 begin
   if m is null or char_length(m) not between 1 and 100 then raise exception 'メッセージは1〜100文字です'; end if;
-  if (select phase from rooms where code = p_code) = 'vote' then raise exception '投票中は発言できません'; end if;
   insert into messages (room_code, name, body) values (p_code, p.name, m);
 end $$;
 
