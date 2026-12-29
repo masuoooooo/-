@@ -116,3 +116,10 @@ i.C { background:#ffd23f; }
 .ab button:disabled { opacity:1; cursor:default; }
 .ab button { flex:1 1 0; }
 .ab:has(.on) button:not(.on) { opacity:.65; }
+body { padding-bottom:80px; }
+#rulesOpen { position:fixed; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); width:auto; margin:0; padding:12px 16px; background:#6a5acd; box-shadow:0 2px 10px #0008; z-index:5; }
+#rulesDialog { width:min(520px, 96vw); max-width:96vw; max-height:90vh; max-height:90dvh; padding:0 14px 16px; border:1px solid #474259; border-radius:12px; background:var(--bg); color:var(--text); overflow:auto; }
+#rulesDialog::backdrop { background:#000a; }
+#rulesClose { position:sticky; top:0; z-index:1; margin:0; padding:12px; border-radius:0 0 8px 8px; }
+.rules > summary { display:none; }
+#nextNote { text-align:center; }

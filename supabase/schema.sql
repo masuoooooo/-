@@ -86,7 +86,7 @@ begin
   if r.phase = 'talk' and now() >= r.deadline and not exists (
       select 1 from players where room_code = p_code and declared is null and not is_gm) then
     delete from promises where room_code = p_code and not accepted;
-    update rooms set phase = 'vote', deadline = now() + interval '32 seconds' where code = p_code;
+    update rooms set phase = 'vote', deadline = now() + make_interval(secs => case when r.powers then 62 else 32 end) where code = p_code; -- 権利ありは60秒
   elsif r.phase = 'vote' and (now() >= r.deadline or not exists (
       select 1 from players where room_code = p_code and vote is null and not is_gm
         and last_seen > now() - interval '15 seconds')) then
@@ -154,12 +154,15 @@ begin
       jsonb_build_object('name', name, 'declared', declared, 'vote', vote, 'delta', delta, 'before', coins, 'promise', promise, 'items', items) order by random()),
       'duration', ceil(10 + 2 * count(*))::int)
       into res from d;
+    update players set ready = false where room_code = p_code;
     -- 無効になった権利は返す
     delete from items i using players me, players tg
       where i.room_code = p_code and i.round = r.round and me.id = i.player_id and tg.id = i.target_id
         and (me.vote is null or tg.vote is null or (i.kind = 'accuse' and tg.declared is null));
     update rooms set phase = 'result', deadline = now() + make_interval(secs => (res->>'duration')::int), last_result = res where code = p_code;
-  elsif r.phase = 'result' and now() >= r.deadline then
+  -- 開票のあとは、プレイヤー全員が「次に進む」を押すまで待つ
+  elsif r.phase = 'result' and not exists (
+      select 1 from players where room_code = p_code and not ready and not is_gm) then
     if r.round < r.total_rounds then
       update players set declared = null, vote = null where room_code = p_code;
       update rooms set phase = 'talk', round = round + 1, deadline = now() + interval '62 seconds' where code = p_code;
@@ -210,6 +213,7 @@ end $$;
 drop function if exists public.start_game(text, uuid);
 drop function if exists public.start_game(text, uuid, int);
 drop function if exists public.start_game(text, uuid, int, boolean);
+alter table public.players add column if not exists ready boolean not null default false;
 alter table public.rooms add column if not exists start_coins int not null default 300;
 create or replace function public.start_game(p_code text, p_token uuid, p_rounds int, p_powers boolean default true, p_coins int default 300) returns void
 language plpgsql security definer set search_path = public as $$
@@ -221,6 +225,15 @@ begin
   if p_coins is null or p_coins not between 0 and 5000 then raise exception '最初のコインは0〜5000で入力してください'; end if;
   update players set coins = p_coins where room_code = p_code;
   update rooms set start_coins = p_coins, phase = 'talk', round = 1, total_rounds = p_rounds, powers = coalesce(p_powers, true), deadline = now() + interval '62 seconds' where code = p_code;
+end $$;
+
+create or replace function public.ready_next(p_code text, p_token uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players := _me(p_code, p_token);
+begin
+  if (select phase from rooms where code = p_code) <> 'result' then return; end if;
+  update players set ready = true where id = p.id;
+  perform _advance(p_code);
 end $$;
 
 create or replace function public.skip_talk(p_code text, p_token uuid) returns void
@@ -349,7 +362,7 @@ begin
     'me', jsonb_build_object('name', p.name, 'declared', p.declared, 'vote', p.vote, 'is_host', r.host_id = p.id, 'is_gm', p.is_gm),
     'gm', (select name from players where room_code = p_code and is_gm),
     'players', (select coalesce(jsonb_agg(jsonb_build_object(
-        'name', name, 'coins', coins, 'declared', declared, 'voted', vote is not null,
+        'name', name, 'coins', coins, 'declared', declared, 'voted', vote is not null, 'ready', ready,
         'online', last_seen > now() - interval '15 seconds', 'is_host', id = r.host_id,
         'bonus', bonus, 'final', final, 'rank', rank) order by rank, joined_at), '[]'::jsonb)
       from players where room_code = p_code and not is_gm),
@@ -379,7 +392,7 @@ end $$;
 revoke execute on function public._me(text, uuid), public._advance(text) from public, anon, authenticated;
 grant execute on function
   public.create_room(text), public.join_room(text, text), public.start_game(text, uuid, int, boolean, int),
-  public.skip_talk(text, uuid), public.choose(text, uuid, text), public.send_message(text, uuid, text),
+  public.skip_talk(text, uuid), public.ready_next(text, uuid), public.choose(text, uuid, text), public.send_message(text, uuid, text),
   public.play_again(text, uuid), public.leave_room(text, uuid),
   public.propose_promise(text, uuid, text, text), public.answer_promise(text, uuid, bigint, boolean),
   public.use_item(text, uuid, text, text),

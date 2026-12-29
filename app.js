@@ -95,7 +95,7 @@ function drawClock() {
     if (s.phase === "finished" && shownPhase) finishedAt = Date.now() + INTRO * 1000;
     shownPhase = s.phase;
   }
-  const limit = { talk: 60, vote: 30, result: (s.result?.duration || 12) - INTRO }[s.phase];
+  const limit = { talk: 60, vote: s.powers === false ? 30 : 60, result: (s.result?.duration || 12) - INTRO }[s.phase];
   const left = s.deadline ? Math.max(0, (s.deadline - Date.now()) / 1000) : 0;
   const intro = (s.deadline && left > limit) || (s.phase === "finished" && Date.now() < finishedAt);
   $("banner").hidden = !intro;
@@ -104,8 +104,9 @@ function drawClock() {
       : s.total > 1 && s.round === s.total ? "🔥 最終ラウンド（点数2倍）" : `第${s.round}ラウンド`;
     $("bannerTitle").textContent = { talk: "宣言フェーズ", vote: "選択フェーズ", result: "開票フェーズ", finished: "最終結果" }[s.phase];
   }
-  $("clock").hidden = !s.deadline;
-  if (!s.deadline) return;
+  const over = !s.deadline || (s.phase === "result" && left <= 0);
+  $("clock").hidden = over;
+  if (over) return;
   const shown = Math.min(limit, left);
   $("seconds").textContent = Math.ceil(shown);
   $("progress").style.width = `${(shown / limit) * 100}%`;
@@ -224,6 +225,20 @@ function renderItems(s) {
 const FIRST = 1000, STEP = 2000;
 let reveal = null;
 
+// 開票が出そろったら「次に進む」を表示する。全員が押すと次へ
+function renderNext(s) {
+  const done = s?.phase === "result" && reveal && reveal.shown === reveal.rows.length;
+  $("nextBox").hidden = !done;
+  if (!done) return;
+  const waiting = s.players.filter((p) => !p.ready);
+  const agreed = !s.me.is_gm && !waiting.some((p) => p.name === s.me.name);
+  $("next").hidden = s.me.is_gm;
+  $("next").disabled = agreed;
+  $("next").textContent = agreed ? "同意しました" : s.round < s.total ? "次に進む" : "最終結果へ";
+  $("nextNote").textContent = `同意 ${s.players.length - waiting.length}/${s.players.length}人`
+    + (waiting.length ? `（待っている人：${waiting.map((p) => p.name).join("、")}）` : "");
+}
+
 function renderResult(s) {
   const r = s.result;
   if (!r) { clearInterval(reveal?.timer); reveal = null; $("result").replaceChildren(); return; }
@@ -248,7 +263,7 @@ function renderResult(s) {
       : "裏切りすぎ！全員損";
     sub.textContent = `協力 ${votes("A")}票 ／ 裏切り ${votes("B")}票 ／ 予言 ${votes("C")}票 ／ 寝返り ${open.filter(betrayed).length}人`;
     list.classList.toggle("done", done);
-    if (done) clearInterval(reveal.timer);
+    if (done) { clearInterval(reveal.timer); renderNext(lastState); }
     if (added && lastState) renderPlayers(lastState);
   };
   reveal.timer = setInterval(tick, 200);
@@ -328,6 +343,7 @@ function render(s) {
   renderPromise(s);
   renderItems(s);
   renderResult(s);
+  renderNext(s);
 
   renderPlayers(s);
 
@@ -362,6 +378,9 @@ $("start").onclick = () => {
   act("start_game", { p_rounds: Number($("rounds").value), p_powers: $("powers").checked, p_coins: coins });
 };
 $("skip").onclick = () => act("skip_talk");
+$("next").onclick = () => act("ready_next");
+$("rulesOpen").onclick = () => { $("rulesDialog").showModal(); $("rulesDialog").scrollTop = 0; };
+$("rulesClose").onclick = () => $("rulesDialog").close();
 $("again").onclick = () => act("play_again");
 $("a").onclick = () => act("choose", { p_choice: "A" });
 $("b").onclick = () => act("choose", { p_choice: "B" });
