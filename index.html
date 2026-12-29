@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
 <main>
@@ -14,8 +14,9 @@
 <section id="home">
   <button id="rejoin" hidden></button>
   <label>なまえ（12文字まで）<input id="name" maxlength="12" autocomplete="off"></label>
+  <label>作る部屋のコード（2〜10文字・ひらがなOK・空欄なら自動）<input id="newCode" maxlength="10" autocomplete="off" autocapitalize="characters"></label>
   <button id="create">部屋を作る（ゲームマスター）</button>
-  <label>部屋コード<input id="code" maxlength="5" autocomplete="off" autocapitalize="characters"></label>
+  <label>部屋コード<input id="code" maxlength="10" autocomplete="off" autocapitalize="characters"></label>
   <button id="join" class="sub">参加する</button>
 </section>
 
@@ -176,7 +177,7 @@
   </details>
 </dialog>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=57"></script>
-<script src="app.js?v=57"></script>
+<script src="config.js?v=58"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>

@@ -429,8 +429,13 @@ $("rejoin").onclick = () => {
   poll();
 };
 drawRejoin();
-$("create").onclick = () => enter("create_room", { p_name: $("name").value });
-$("join").onclick = () => enter("join_room", { p_code: $("code").value, p_name: $("name").value });
+// 全角で入力しても同じコードになるようにそろえる
+const cleanCode = (v) => v.normalize("NFKC").replace(/\s/g, "").toUpperCase();
+$("create").onclick = () => {
+  const code = cleanCode($("newCode").value);
+  enter("create_room", { p_name: $("name").value, ...(code && { p_code: code }) });
+};
+$("join").onclick = () => enter("join_room", { p_code: cleanCode($("code").value), p_name: $("name").value });
 $("start").onclick = () => {
   const text = $("coins").value.trim(), coins = Number(text);
   if (!text || !Number.isInteger(coins) || coins < 0 || coins > 5000) return alert("最初のコインは0〜5000の整数で入力してください");
@@ -462,7 +467,7 @@ $("say").onsubmit = async (e) => {
   if (body && await act("send_message", { p_body: body })) $("msg").value = "";
 };
 $("invite").onclick = async () => {
-  const link = `${location.origin}${location.pathname}?room=${session.code}`;
+  const link = `${location.origin}${location.pathname}?room=${encodeURIComponent(session.code)}`;
   try { await navigator.clipboard.writeText(link); $("invite").textContent = "コピーしました"; }
   catch { prompt("このリンクを共有してください", link); }
 };

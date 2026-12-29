@@ -194,19 +194,32 @@ begin
   return jsonb_build_object('code', r.code, 'token', p.token);
 end $$;
 
-create or replace function public.create_room(p_name text) returns jsonb
+-- 部屋コードは自分で決められる（空なら自動）
+drop function if exists public.create_room(text);
+create or replace function public.create_room(p_name text, p_code text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare c text; res jsonb; chars text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+declare c text := nullif(upper(btrim(normalize(p_code, NFKC))), ''); res jsonb; chars text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 begin
   delete from rooms where created_at < now() - interval '1 day';
-  loop
-    select string_agg(substr(chars, 1 + floor(random() * length(chars))::int, 1), '') into c from generate_series(1, 5);
+  if c is not null then
+    if c !~ '^[A-Z0-9ぁ-ゖァ-ヺー々一-鿿]{2,10}$' then raise exception '部屋コードは2〜10文字（ひらがな・カタカナ・漢字・英数字）にしてください'; end if;
+    -- 10分以上誰もいない部屋のコードは使い直せる
+    delete from rooms where code = c and not exists (
+      select 1 from players where room_code = c and last_seen > now() - interval '10 minutes');
     begin
       insert into rooms (code) values (c);
-      exit;
-    exception when unique_violation then null;
+    exception when unique_violation then raise exception 'その部屋コードは使われています';
     end;
-  end loop;
+  else
+    loop
+      select string_agg(substr(chars, 1 + floor(random() * length(chars))::int, 1), '') into c from generate_series(1, 5);
+      begin
+        insert into rooms (code) values (c);
+        exit;
+      exception when unique_violation then null;
+      end;
+    end loop;
+  end if;
   res := join_room(c, p_name);
   update players set is_gm = true where token = (res->>'token')::uuid;
   return res;
@@ -420,7 +433,7 @@ end $$;
 
 revoke execute on function public._me(text, uuid), public._advance(text) from public, anon, authenticated;
 grant execute on function
-  public.create_room(text), public.join_room(text, text), public.start_game(text, uuid, int, boolean, int),
+  public.create_room(text, text), public.join_room(text, text), public.start_game(text, uuid, int, boolean, int),
   public.skip_talk(text, uuid), public.set_gm_play(text, uuid, boolean), public.ready_next(text, uuid), public.choose(text, uuid, text), public.send_message(text, uuid, text),
   public.play_again(text, uuid), public.leave_room(text, uuid),
   public.propose_promise(text, uuid, text, text), public.answer_promise(text, uuid, bigint, boolean),
