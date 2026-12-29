@@ -163,50 +163,29 @@ function renderPlayers(s) {
   }));
 }
 
-// 観戦中のGM向け：全員の宣言と、いま選んでいる答えをリアルタイムで表示する
-let watchSeen = null, watchRound = "", watchKey = "", watchMoves = [];
+// 観戦中のGM向け：「名前：協力」の答えの部分をリアルタイムで書き換える
+let watchKey = "";
 function renderWatch(s) {
   const list = s.watch;
   $("watch").hidden = !list;
   if (!list) return;
-  const key = JSON.stringify([session.code, s.round, s.phase, list]);
+  const key = JSON.stringify([session.code, s.phase, list]);
   if (key === watchKey) return; // 変化がない時は作り直さない
   watchKey = key;
-  const round = `${session.code}:${s.round}`;
-  if (round !== watchRound) { watchRound = round; watchSeen = null; watchMoves = []; }
-  // 前回との違いを「動き」として残す
-  const now = new Map(list.map((p) => [p.name, p]));
-  for (const p of list) {
-    const old = watchSeen?.get(p.name);
-    if (!old) continue;
-    if (p.declared !== old.declared) watchMoves.unshift(`${p.name}：「${LABEL[p.declared]}」と宣言`);
-    if (p.vote !== old.vote && p.vote) watchMoves.unshift(old.vote
-      ? `${p.name}：${LABEL[old.vote]} → ${LABEL[p.vote]} に変更` : `${p.name}：${LABEL[p.vote]} を選んだ`);
-    for (const [k, verb] of [["accuse", "を告発"], ["ride", "に便乗"]]) {
-      if (p[k] !== old[k]) watchMoves.unshift(p[k] ? `${p.name}：${p[k]}さん${verb}` : `${p.name}：${k === "accuse" ? "告発" : "便乗"}を取り消し`);
-    }
-  }
-  watchSeen = now;
-  watchMoves = watchMoves.slice(0, 20);
   const voting = s.phase === "vote";
   const count = (v) => list.filter((p) => (voting ? p.vote : p.declared) === v).length;
   $("watchCount").textContent = `${voting ? "いまの選択" : "いまの宣言"}　協力 ${count("A")}・裏切り ${count("B")}・予言 ${count("C")}・まだ ${count(null)}`;
   $("watchList").replaceChildren(...list.map((p) => {
     const li = el("li", "", voting && p.vote && betrayed(p) ? "betray" : "");
-    const chip = (title, v) => {
-      const box = el("div", "", `chip ${v || "none"}`);
-      box.append(el("small", title), el("b", LABEL[v] || "まだ"));
-      return box;
-    };
-    const flow = el("div", "", "flow");
-    flow.append(chip("宣言", p.declared));
-    if (voting) flow.append(el("span", "➜", "arrow"), chip("選択", p.vote));
-    li.append(el("b", p.name), flow);
-    if (p.accuse) li.append(el("div", `🔎 ${p.accuse}さんを告発`, "pline"));
-    if (p.ride) li.append(el("div", `🚣 ${p.ride}さんに便乗`, "pline"));
+    const now = voting ? p.vote : p.declared;
+    li.append(el("span", `${p.name}：`), el("b", LABEL[now] || (voting ? "未選択" : "考え中"), `pick ${now || "none"}`));
+    const notes = [];
+    if (voting) notes.push(`宣言 ${LABEL[p.declared] || "なし"}`);
+    if (p.accuse) notes.push(`🔎 ${p.accuse}さんを告発`);
+    if (p.ride) notes.push(`🚣 ${p.ride}さんに便乗`);
+    if (notes.length) li.append(el("small", notes.join("　")));
     return li;
   }));
-  $("watchMoves").replaceChildren(...watchMoves.map((m) => el("li", m)));
 }
 
 let partnerKey = "";

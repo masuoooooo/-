@@ -130,7 +130,8 @@ body { padding-bottom:80px; }
 .breakdown td { border-top:1px solid #474259; padding:5px 0; text-align:left; }
 .breakdown td + td { text-align:right; font-weight:bold; }
 .breakdown tr:last-child td { border-top-width:2px; font-weight:bold; }
-#watchMoves { max-height:130px; overflow-y:auto; font-size:.9rem; }
-#watchList li > b { display:block; }
-#watchList li { background:var(--bg); border-radius:10px; padding:8px 10px; margin-bottom:8px; border:2px solid transparent; }
+#watchList li { display:flex; flex-wrap:wrap; align-items:center; background:var(--bg); border-radius:10px; padding:8px 10px; margin-bottom:8px; border:2px solid transparent; }
 #watchList li.betray { border-color:var(--red); color:var(--text); }
+#watchList .pick { border-radius:8px; padding:2px 14px; font-size:1.1rem; }
+#watchList .pick.A { background:#1f6f4a; } #watchList .pick.B { background:#a8323a; } #watchList .pick.C { background:#8a6410; } #watchList .pick.none { background:#3a3550; }
+#watchList small { width:100%; margin-top:4px; color:var(--mute); }
