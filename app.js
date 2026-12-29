@@ -174,7 +174,7 @@ function renderWatch(s) {
   watchKey = key;
   const voting = s.phase === "vote";
   const count = (v) => list.filter((p) => (voting ? p.vote : p.declared) === v).length;
-  $("watchCount").textContent = `${voting ? "いまの選択" : "いまの宣言"}　協力 ${count("A")}・裏切り ${count("B")}・予言 ${count("C")}・まだ ${count(null)}`;
+  $("watchCount").textContent = `現在の状況　協力 ${count("A")}・裏切り ${count("B")}・予言 ${count("C")}・${voting ? "未選択" : "未宣言"} ${count(null)}`;
   $("watchList").replaceChildren(...list.map((p) => {
     const li = el("li", "", voting && p.vote && betrayed(p) ? "betray" : "");
     const now = voting ? p.vote : p.declared;
