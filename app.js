@@ -126,11 +126,16 @@ function el(tag, text, cls) {
   return node;
 }
 
+// 他の人の宣言は、全員が確定してから表示する（観戦中のGMは最初から見える）
+const declarationsOpen = (s) => s.phase !== "talk" || !s.me.playing || s.players.every((p) => p.decided);
+
 let playersKey = "";
 function renderPlayers(s) {
   const count = (v) => s.players.filter((p) => p.declared === v).length;
   $("rankLabel").textContent = `順位表（${s.players.length}人）`
-    + (s.phase === "talk" ? `　宣言 協力${count("A")}・裏切り${count("B")}・予言${count("C")}` : "");
+    + (s.phase !== "talk" ? "" : declarationsOpen(s)
+      ? `　宣言 協力${count("A")}・裏切り${count("B")}・予言${count("C")}`
+      : `　宣言の確定 ${s.players.filter((p) => p.decided).length}/${s.players.length}人`);
   if (s.phase === "finished" && lastPhase !== "finished") $("rank").open = true;
   lastPhase = s.phase;
 
@@ -148,7 +153,7 @@ function renderPlayers(s) {
   $("players").replaceChildren(...list.map((p) => {
     const li = el("li", "", p.online ? "" : "off");
     let tag = "";
-    if (s.phase === "talk") tag = p.declared ? LABEL[p.declared] : "考え中";
+    if (s.phase === "talk") tag = p.declared ? LABEL[p.declared] : p.decided ? "確定済" : "考え中";
     if (s.phase === "vote") tag = p.voted ? "選択済" : "選択中";
     const mark = `${p.is_host ? "👑" : ""}${p.name === s.me.name ? "（あなた）" : ""}`;
     const coins = s.phase === "finished"
@@ -351,6 +356,7 @@ function breakdown(row) {
 }
 
 function render(s) {
+  for (const x of s.players) x.decided ??= !!x.declared;
   s.me.playing ??= !s.me.is_gm; // SQLを更新する前でも今まで通り動くように
   lastState = s;
   drawClock();
@@ -372,7 +378,7 @@ function render(s) {
   $("choice").hidden = !["talk", "vote"].includes(s.phase) || (s.phase === "vote" && !s.me.playing);
   // 時間切れでも、全員の宣言がそろうまでは次へ進まない
   const waiting = s.phase === "talk" && s.seconds_left <= 0;
-  const missing = waiting ? s.players.filter((p) => !p.declared).map((p) => p.name) : [];
+  const missing = waiting ? s.players.filter((p) => !p.decided).map((p) => p.name) : [];
   $("waiting").hidden = !missing.length;
   $("waiting").textContent = `⏳ 宣言を待っています：${missing.join("、")}`
     + (s.me.is_gm ? "（戻らない人は順位表の「退出」で外せます）" : "");
@@ -387,13 +393,15 @@ function render(s) {
   $("confirm").textContent = draft.choice ? `「${LABEL[draft.choice]}」で宣言を確定` : "選んでから確定してください";
   $("choiceLabel").textContent = s.phase === "talk"
     ? (fixed ? `宣言を確定しました：${LABEL[s.me.declared]}` : "何を選ぶか宣言しよう（ウソでもOK）")
+      + (declarationsOpen(s) ? "" : "\n他の人の宣言は、全員が確定すると表示されます")
     : `本当の票を入れよう（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
   // ボタンには、その答えを「宣言した」人を表示する（本当の選択は開票まで秘密）
   for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
     $(id).classList.toggle("on", picked === v);
     $(id).disabled = !s.me.playing || fixed;
     const names = s.players.filter((p) => p.declared === v).map((p) => p.name);
-    $(id).querySelector("small").textContent = `宣言 ${names.length}人${names.length ? `\n${names.join("\n")}` : ""}`;
+    $(id).querySelector("small").textContent = declarationsOpen(s)
+      ? `宣言 ${names.length}人${names.length ? `\n${names.join("\n")}` : ""}` : "";
   }
   $("again").hidden = !(s.phase === "finished" && s.me.is_host);
 

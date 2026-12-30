@@ -140,3 +140,4 @@ body { padding-bottom:80px; }
 #players li span.said.A { background:#1f8a5b; } #players li span.said.B { background:#d13c42; } #players li span.said.C { background:#8a6410; }
 #confirm { width:100%; margin-top:10px; font-size:1.15rem; font-weight:bold; }
 #confirm:disabled { opacity:.45; }
+#choiceLabel { white-space:pre-line; }
