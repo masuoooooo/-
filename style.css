@@ -143,3 +143,4 @@ body { padding-bottom:80px; }
 #choiceLabel { white-space:pre-line; }
 #powersLabel { border:1px solid #474259; border-radius:10px; padding:4px 12px 8px; margin:10px 0; }
 #powersLabel legend { font-size:.9rem; color:var(--mute); }
+#closingNote { margin:4px 0; font-weight:bold; color:#ffd23f; }

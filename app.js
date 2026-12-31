@@ -95,9 +95,9 @@ function drawClock() {
     if (s.phase === "finished" && shownPhase) finishedAt = Date.now() + INTRO * 1000;
     shownPhase = s.phase;
   }
-  const limit = { talk: 60, vote: s.powers === false ? 30 : 60, result: (s.result?.duration || 12) - INTRO }[s.phase];
+  const limit = { talk: 60, vote: s.closing ? 10 : s.powers === false ? 30 : 60, result: (s.result?.duration || 12) - INTRO }[s.phase];
   const left = s.deadline ? Math.max(0, (s.deadline - Date.now()) / 1000) : 0;
-  const intro = (s.deadline && left > limit) || (s.phase === "finished" && Date.now() < finishedAt);
+  const intro = (s.deadline && left > limit && !s.closing) || (s.phase === "finished" && Date.now() < finishedAt);
   $("banner").hidden = !intro;
   if (intro) {
     $("bannerSub").textContent = s.phase === "finished" ? "全ラウンド終了"
@@ -107,6 +107,7 @@ function drawClock() {
   const over = !s.deadline || s.phase === "result"; // 開票中は秒数を出さない
   $("clock").hidden = over;
   if (over) return;
+  $("closingNote").hidden = !s.closing;
   const shown = Math.min(limit, left);
   $("seconds").textContent = Math.ceil(shown);
   $("progress").style.width = `${(shown / limit) * 100}%`;

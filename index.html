@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>裏切りの多数決 ONLINE</title>
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
 </head>
 <body>
 <main>
@@ -22,7 +22,7 @@
 
 <section id="game" hidden>
   <div class="bar"><b>部屋 <span id="roomCode"></span></b><span id="status"></span></div>
-  <div id="clock" hidden><b id="seconds"></b><span>秒</span><div class="track"><div id="progress"></div></div></div>
+  <div id="clock" hidden><p id="closingNote" hidden>✅ 全員の選択が確定しました<br>まもなく締め切ります</p><b id="seconds"></b><span>秒</span><div class="track"><div id="progress"></div></div></div>
   <p id="waiting" class="warn" hidden></p>
   <p id="gmLine"></p>
   <div id="lobby">
@@ -57,7 +57,7 @@
   <div id="items" class="panel">
     <b>🎯 権利（各1ゲーム1回・開票まで秘密）</b>
     <p>1ラウンドに使える権利は1つ（自分が誘った約束も含む）</p>
-    <p>投票がそろうと締め切るので、先に使おう</p>
+    <p>全員の選択が確定すると10秒後に締め切るので、早めに使おう</p>
     <div id="accuseBox">
     <p class="itemName">🔎 告発：寝返る人を当てる</p>
     <div class="pair"><select id="accuseTarget" aria-label="告発する相手"></select><button id="accuse"></button></div>
@@ -114,7 +114,7 @@
     <details class="more"><summary>🤫 選択フェーズ（30秒・権利ありは60秒）</summary>
       <ul>
         <li>本当の答えを3つから<b>こっそり</b>選ぶ</li>
-        <li>選んだあと<b>確定ボタン</b>を押す。締め切りまでは何度でも変えられる（全員が確定すると締め切り）</li>
+        <li>選んだあと<b>確定ボタン</b>を押す。締め切りまでは何度でも変えられる（全員が確定すると、10秒数えてから締め切り）</li>
         <li>時間内に確定しないと、<b>宣言した答えが自動で選ばれる</b></li>
         <li>告発・便乗の権利は、ここで使う</li>
       </ul>
@@ -188,7 +188,7 @@
   </details>
 </dialog>
 <div id="banner" hidden><small id="bannerSub"></small><b id="bannerTitle"></b></div>
-<script src="config.js?v=62"></script>
-<script src="app.js?v=62"></script>
+<script src="config.js?v=63"></script>
+<script src="app.js?v=63"></script>
 </body>
 </html>

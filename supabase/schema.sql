@@ -14,6 +14,8 @@ alter table public.rooms add column if not exists powers boolean not null defaul
 alter table public.rooms add column if not exists allow_promise boolean not null default true;
 alter table public.rooms add column if not exists allow_accuse boolean not null default true;
 alter table public.rooms add column if not exists allow_ride boolean not null default true;
+-- 全員が選択を確定してから締め切るまでのカウント中なら true
+alter table public.rooms add column if not exists closing boolean not null default false;
 create table if not exists public.players (
   id uuid primary key default gen_random_uuid(),
   token uuid not null unique default gen_random_uuid(),
@@ -92,10 +94,13 @@ begin
   if r.phase = 'talk' and now() >= r.deadline and not exists (
       select 1 from players where room_code = p_code and declared is null and playing) then
     delete from promises where room_code = p_code and not accepted;
-    update rooms set phase = 'vote', deadline = now() + make_interval(secs => case when r.powers then 62 else 32 end) where code = p_code; -- 権利ありは60秒
-  elsif r.phase = 'vote' and (now() >= r.deadline or not exists (
+    update rooms set phase = 'vote', closing = false, deadline = now() + make_interval(secs => case when r.powers then 62 else 32 end) where code = p_code; -- 権利ありは60秒
+  -- 全員の選択が確定したら、10秒数えてから締め切る（数え直しはしない）
+  elsif r.phase = 'vote' and not r.closing and not exists (
       select 1 from players where room_code = p_code and vote is null and playing
-        and last_seen > now() - interval '15 seconds')) then
+        and last_seen > now() - interval '15 seconds') then
+    update rooms set closing = true, deadline = now() + interval '10 seconds' where code = p_code;
+  elsif r.phase = 'vote' and now() >= r.deadline then
     -- 時間内に選ばなかった人は、宣言した答えを自動で選ぶ
     update players set vote = coalesce(declared, 'A') where room_code = p_code and vote is null and playing;
     select count(*) filter (where vote = 'A'), count(*) filter (where vote = 'B'),
@@ -404,7 +409,7 @@ begin
   select * into r from rooms where code = p_code;
   select * into p from players where id = p.id;
   return jsonb_build_object(
-    'phase', r.phase, 'round', r.round, 'total', r.total_rounds, 'powers', r.powers,
+    'phase', r.phase, 'round', r.round, 'total', r.total_rounds, 'powers', r.powers, 'closing', r.phase = 'vote' and r.closing,
     'rights', jsonb_build_object('promise', r.powers and r.allow_promise, 'accuse', r.powers and r.allow_accuse, 'ride', r.powers and r.allow_ride),
     'seconds_left', greatest(0, extract(epoch from r.deadline - now())),
     'me', jsonb_build_object('name', p.name, 'declared', p.declared, 'vote', p.vote, 'is_host', r.host_id = p.id, 'is_gm', p.is_gm, 'playing', p.playing),
