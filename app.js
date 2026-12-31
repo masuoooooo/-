@@ -387,18 +387,22 @@ function render(s) {
   $("waiting").textContent = `⏳ 宣言を待っています：${missing.join("、")}`
     + (s.me.is_gm ? "（戻らない人は順位表の「退出」で外せます）" : "");
   $("skip").hidden = !(s.phase === "talk" && s.me.is_host) || waiting;
-  // 宣言は、ボタンで選んでから「確定」を押すまで送らない
-  const pickKey = `${session.code}:${s.round}`;
-  if (draft.key !== pickKey || s.phase !== "talk") draft = { key: pickKey, choice: null };
+  // 宣言も選択も、ボタンで選んでから「確定」を押すまで送らない（選択は締め切りまで変更できる）
+  const pickKey = `${session.code}:${s.round}:${s.phase}`;
+  if (draft.key !== pickKey) draft = { key: pickKey, choice: null };
   const fixed = s.phase === "talk" && !!s.me.declared;
-  const picked = s.phase === "talk" ? s.me.declared || draft.choice : s.me.vote;
-  $("confirm").hidden = !(s.phase === "talk" && s.me.playing && !fixed);
-  $("confirm").disabled = !draft.choice;
-  $("confirm").textContent = draft.choice ? `「${LABEL[draft.choice]}」で宣言を確定` : "選んでから確定してください";
+  const current = s.phase === "talk" ? s.me.declared : s.me.vote; // 確定済みの答え
+  const picked = fixed ? current : draft.choice || current;
+  const pending = Boolean(draft.choice && draft.choice !== current);
+  $("confirm").hidden = !(["talk", "vote"].includes(s.phase) && s.me.playing && !fixed);
+  $("confirm").disabled = !pending;
+  $("confirm").textContent = pending
+    ? (s.phase === "talk" ? `「${LABEL[draft.choice]}」で宣言を確定` : `「${LABEL[draft.choice]}」${current ? "に変更して" : "で"}確定`)
+    : current ? `「${LABEL[current]}」で確定済み` : "選んでから確定してください";
   $("choiceLabel").textContent = s.phase === "talk"
     ? (fixed ? `宣言を確定しました：${LABEL[s.me.declared]}` : "何を選ぶか宣言しよう（ウソでもOK）")
       + (declarationsOpen(s) ? "" : "\n他の人の宣言は、全員が確定すると表示されます")
-    : `本当の票を入れよう（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
+    : `${s.me.vote ? `確定：${LABEL[s.me.vote]}（締め切りまで変えられます）` : "本当の票を入れよう"}\n（あなたの宣言：${LABEL[s.me.declared] || "なし"}）`;
   // ボタンには、その答えを「宣言した」人を表示する（本当の選択は開票まで秘密）
   for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
     $(id).classList.toggle("on", picked === v);
@@ -464,7 +468,6 @@ $("rulesClose").onclick = () => $("rulesDialog").close();
 $("again").onclick = () => act("play_again");
 for (const [id, v] of [["a", "A"], ["b", "B"], ["c", "C"]]) {
   $(id).onclick = () => {
-    if (lastState?.phase !== "talk") return act("choose", { p_choice: v });
     draft.choice = v;
     render(lastState);
   };
