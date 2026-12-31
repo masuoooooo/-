@@ -141,3 +141,5 @@ body { padding-bottom:80px; }
 #confirm { width:100%; margin-top:10px; font-size:1.15rem; font-weight:bold; }
 #confirm:disabled { opacity:.45; }
 #choiceLabel { white-space:pre-line; }
+#powersLabel { border:1px solid #474259; border-radius:10px; padding:4px 12px 8px; margin:10px 0; }
+#powersLabel legend { font-size:.9rem; color:var(--mute); }

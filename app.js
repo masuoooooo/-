@@ -198,7 +198,7 @@ let partnerKey = "";
 function renderPromise(s) {
   const pr = s.promise;
   const talking = s.phase === "talk";
-  $("incoming").replaceChildren(...(talking && pr && s.powers !== false ? pr.incoming : []).map((x) => {
+  $("incoming").replaceChildren(...(talking && pr && s.rights.promise ? pr.incoming : []).map((x) => {
     const box = el("div", "", "panel ask");
     const pair = el("div", "", "pair");
     for (const [label, ok] of [["約束する", true], ["断る", false]]) {
@@ -209,7 +209,7 @@ function renderPromise(s) {
     box.append(el("b", `🤝 ${x.from}さんから「2人で${LABEL[x.choice]}」の約束`), pair);
     return box;
   }));
-  $("promise").hidden = !pr || s.powers === false || !["talk", "vote"].includes(s.phase) || (s.phase === "vote" && !pr.list.length);
+  $("promise").hidden = !pr || !s.rights.promise || !["talk", "vote"].includes(s.phase) || (s.phase === "vote" && !pr.list.length);
   if (!pr) return;
   $("promises").replaceChildren(...pr.list.map((x) => el("li", `${x.from} 🤝 ${x.to}：2人で${LABEL[x.choice]}`)));
   const joined = pr.list.some((x) => x.from === s.me.name || x.to === s.me.name); // このラウンドの約束
@@ -228,8 +228,10 @@ function renderPromise(s) {
 
 const itemKeys = {};
 function renderItems(s) {
-  $("items").hidden = s.phase !== "vote" || !s.items || !s.me.playing || s.powers === false;
+  $("items").hidden = s.phase !== "vote" || !s.items || !s.me.playing || !(s.rights.accuse || s.rights.ride);
   if ($("items").hidden) return;
+  $("accuseBox").hidden = !s.rights.accuse;
+  $("rideBox").hidden = !s.rights.ride;
   for (const [kind, label] of [["accuse", "告発する"], ["ride", "便乗する"]]) {
     const item = s.items[kind], select = $(`${kind}Target`), button = $(kind);
     // 1ラウンドに使える権利は1つ（自分が誘った約束が成立したラウンドも含む）
@@ -357,6 +359,8 @@ function breakdown(row) {
 
 function render(s) {
   for (const x of s.players) x.decided ??= !!x.declared;
+  const on = s.powers !== false; // SQLを更新する前は、まとめてオン・オフ
+  s.rights ??= { promise: on, accuse: on, ride: on };
   s.me.playing ??= !s.me.is_gm; // SQLを更新する前でも今まで通り動くように
   lastState = s;
   drawClock();
@@ -447,7 +451,10 @@ $("join").onclick = () => enter("join_room", { p_code: cleanCode($("code").value
 $("start").onclick = () => {
   const text = $("coins").value.trim(), coins = Number(text);
   if (!text || !Number.isInteger(coins) || coins < 0 || coins > 5000) return alert("最初のコインは0〜5000の整数で入力してください");
-  act("start_game", { p_rounds: Number($("rounds").value), p_powers: $("powers").checked, p_coins: coins });
+  const rights = { p_promise: $("usePromise").checked, p_accuse: $("useAccuse").checked, p_ride: $("useRide").checked };
+  const values = Object.values(rights), any = values.some(Boolean);
+  // 全部オン・全部オフの時は従来の指定だけ送る
+  act("start_game", { p_rounds: Number($("rounds").value), p_powers: any, p_coins: coins, ...(any && !values.every(Boolean) && rights) });
 };
 $("skip").onclick = () => act("skip_talk");
 $("next").onclick = () => act("ready_next");
