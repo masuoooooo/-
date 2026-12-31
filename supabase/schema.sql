@@ -95,7 +95,7 @@ begin
       select 1 from players where room_code = p_code and declared is null and playing) then
     delete from promises where room_code = p_code and not accepted;
     update rooms set phase = 'vote', closing = false, deadline = now() + make_interval(secs => case when r.powers then 62 else 32 end) where code = p_code; -- 権利ありは60秒
-  -- 全員の選択が確定したら、10秒数えてから締め切る（数え直しはしない）
+  -- 全員の選択が確定したら、10秒数えてから締め切る（カウント中に選択が変わったら choose で数え直す）
   elsif r.phase = 'vote' and not r.closing and not exists (
       select 1 from players where room_code = p_code and vote is null and playing
         and last_seen > now() - interval '15 seconds') then
@@ -298,7 +298,11 @@ begin
     update players set declared = p_choice where id = p.id and declared is null;
     if not found then raise exception '宣言はもう確定しています'; end if;
     perform _advance(p_code);
-  elsif ph = 'vote' then update players set vote = p_choice where id = p.id; perform _advance(p_code);
+  elsif ph = 'vote' then
+    update players set vote = p_choice where id = p.id and vote is distinct from p_choice;
+    -- カウント中に選択が変わったら、10秒を数え直す
+    if found then update rooms set deadline = now() + interval '10 seconds' where code = p_code and closing; end if;
+    perform _advance(p_code);
   end if;
 end $$;
 
