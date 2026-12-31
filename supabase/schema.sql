@@ -136,8 +136,8 @@ begin
       -- 約束した2人を1行ずつにする
       select me.id, other.name as partner, x.choice, me.vote = x.choice as kept,
         (case when me.vote = x.choice and other.vote = x.choice then 15
-              when me.vote = x.choice then 20
-              when other.vote = x.choice then -20
+              when me.vote = x.choice then 0
+              when other.vote = x.choice then 25
               else -30 end) * (case when r.total_rounds > 1 and r.round >= r.total_rounds then 2 else 1 end) as pts
       from promises x
       join players me on me.id in (x.from_id, x.to_id)
